@@ -89,6 +89,11 @@ const MobileNavbar = () => {
             </Link>
           </li>
           <li className="mb-5 font-bold">
+            <Link className="block text-white" href="/assistant">
+              Health guide
+            </Link>
+          </li>
+          <li className="mb-5 font-bold">
             <Link className="block text-white" href="/service">
               Services
             </Link>

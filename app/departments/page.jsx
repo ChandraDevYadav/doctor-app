@@ -72,11 +72,11 @@ const DepartmentsPage = () => {
                   <div className="space-y-2 mb-6 text-sm text-gray-500">
                     <div className="flex items-center gap-2">
                       <Phone className="w-4 h-4 text-blue-500" />
-                      <span>(123) 456-7890</span>
+                      <span>+977-9805912060</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Mail className="w-4 h-4 text-blue-500" />
-                      <span>{dept.value || "contact"}@swasthya.com</span>
+                      <span>info@swasthya.com</span>
                     </div>
                   </div>
 

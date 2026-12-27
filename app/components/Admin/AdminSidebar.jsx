@@ -8,7 +8,10 @@ import {
   UserRoundCheck, 
   CalendarCheck, 
   TrendingUp, 
-  Settings, 
+  Building2,
+  FileText,
+  MessageSquare,
+  Mail,
   LogOut 
 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -19,6 +22,10 @@ const menuItems = [
   { name: "Users", icon: Users, href: "/admin/users" },
   { name: "Appointments", icon: CalendarCheck, href: "/admin/appointments" },
   { name: "Analytics", icon: TrendingUp, href: "/admin/analytics" },
+  { name: "Clinic profile", icon: Building2, href: "/admin/clinic" },
+  { name: "Website content", icon: FileText, href: "/admin/content" },
+  { name: "Contact inbox", icon: MessageSquare, href: "/admin/messages" },
+  { name: "Newsletter", icon: Mail, href: "/admin/newsletter" },
 ];
 
 export default function AdminSidebar() {
@@ -55,13 +62,7 @@ export default function AdminSidebar() {
       </nav>
 
       <div className="p-4 border-t space-y-2">
-        <Link href="/admin/settings">
-          <div className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-muted transition-all">
-            <Settings className="w-5 h-5" />
-            Settings
-          </div>
-        </Link>
-        <button className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-destructive hover:bg-destructive/10 transition-all">
+        <button onClick={() => fetch("/api/v1/auth/logout", { method: "POST" }).finally(() => { window.location.href = "/admin/login"; })} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-destructive hover:bg-destructive/10 transition-all">
           <LogOut className="w-5 h-5" />
           Logout
         </button>

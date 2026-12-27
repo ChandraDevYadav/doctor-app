@@ -4,7 +4,7 @@ const API_BASE = `${API_BASE_URL}/api/v1/content`;
 
 export const getDepartments = async () => {
   try {
-    const res = await fetch(`${API_BASE}/departments`, { next: { revalidate: 60 } });
+    const res = await fetch(`${API_BASE}/departments`, { cache: "no-store" });
     if (!res.ok) throw new Error("Failed to fetch departments");
     const data = await res.json();
     return data.data.departments;
@@ -16,7 +16,7 @@ export const getDepartments = async () => {
 
 export const getServices = async () => {
   try {
-    const res = await fetch(`${API_BASE}/services`, { next: { revalidate: 60 } });
+    const res = await fetch(`${API_BASE}/services`, { cache: "no-store" });
     if (!res.ok) throw new Error("Failed to fetch services");
     const data = await res.json();
     return data.data.services;
@@ -28,7 +28,7 @@ export const getServices = async () => {
 
 export const getSpecializations = async () => {
   try {
-    const res = await fetch(`${API_BASE}/specializations`, { next: { revalidate: 60 } });
+    const res = await fetch(`${API_BASE}/specializations`, { cache: "no-store" });
     if (!res.ok) throw new Error("Failed to fetch specializations");
     const data = await res.json();
     return data.data.specializations;
@@ -40,7 +40,7 @@ export const getSpecializations = async () => {
 
 export const getFeedbackStories = async () => {
   try {
-    const res = await fetch(`${API_BASE}/feedback-stories`, { next: { revalidate: 60 } });
+    const res = await fetch(`${API_BASE}/feedback-stories`, { cache: "no-store" });
     if (!res.ok) throw new Error("Failed to fetch feedback stories");
     const data = await res.json();
     return data.data.stories;
@@ -52,7 +52,7 @@ export const getFeedbackStories = async () => {
 
 export const getStats = async () => {
   try {
-    const res = await fetch(`${API_BASE}/stats`, { next: { revalidate: 60 } });
+    const res = await fetch(`${API_BASE}/stats`, { cache: "no-store" });
     if (!res.ok) throw new Error("Failed to fetch stats");
     const data = await res.json();
     return data.data;

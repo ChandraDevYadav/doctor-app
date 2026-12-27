@@ -1,183 +1,48 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { ChevronsRight, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { ArrowUpRight, HeartPulse, Loader2, Sparkles } from "lucide-react";
 import { getServices } from "../../services/contentService";
 
-const fallbackServices = [
-  {
-    _id: "1",
-    title: "Family Health Solutions",
-    description: "Proced arrain manu produc rather conve quvat mantan this conven multscplinari testin motin was procedur aamng proced arrain manu produc rather conve quvat mantan this convenmultscplinari testiners motin was procedur arraming.",
-    image: "/s1.jpg",
-    layoutType: "card",
-  },
-  {
-    _id: "2",
-    title: "Eye Care Solutions",
-    description: "Cabor levera then andin the Qualit bwdh then covae thm Uabor evera then andin meqe Any value cordin.",
-    image: "/s2.jpg",
-    bgColor: "#3156a3",
-    layoutType: "split",
-  },
-  {
-    _id: "3",
-    title: "Children’s Health",
-    description: "Cabor levera then andin the Qualit bwdh then covae thm Uabor evera then andin meqe Any value cordin.",
-    image: "/s3.jpg",
-    bgColor: "#379ff4",
-    layoutType: "split",
-  },
-  {
-    _id: "4",
-    title: "Family Health Solutions",
-    description: "Proced arrain manu produc rather conve quvat mantan this conven multscplinari testin motin was procedur aamng proced arrain manu produc rather conve quvat mantan this convenmultscplinari testiners motin was procedur arraming.",
-    image: "/s4.jpg",
-    layoutType: "card",
-  },
-];
-
-const Services = () => {
+export default function Services() {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchSvc = async () => {
-      try {
-        const data = await getServices();
-        if (data && data.length > 0) {
-          setServices(data);
-        } else {
-          setServices(fallbackServices);
-        }
-      } catch (err) {
-        setServices(fallbackServices);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchSvc();
+    getServices()
+      .then((data) => setServices(data || []))
+      .catch(() => setServices([]))
+      .finally(() => setLoading(false));
   }, []);
 
-  if (loading) {
-    return (
-      <div className="pb-14 px-6 md:px-12 lg:px-24 pt-16 md:pt-20 bg-[#f5f9ff] flex flex-col items-center justify-center min-h-[400px]">
-        <Loader2 className="w-10 h-10 animate-spin text-[#0071ef] mb-4" />
-        <p className="text-gray-500 font-medium">Loading Reliable Services...</p>
+  return <section className="mesh-panel relative overflow-hidden px-4 py-20 sm:px-6 sm:py-24 lg:py-28">
+    <div className="container relative mx-auto max-w-7xl">
+      <div className="mb-12 flex flex-col justify-between gap-6 md:mb-14 md:flex-row md:items-end">
+        <div className="max-w-2xl">
+          <p className="section-kicker"><HeartPulse className="h-3.5 w-3.5" /> Care that moves with you</p>
+          <h2 className="section-heading mt-5">Small steps. <span className="text-gradient">Better care.</span></h2>
+          <p className="section-copy mt-4">From your first visit to the follow-up, keep the details clear and the next step close.</p>
+        </div>
+        <Link href="/service" className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/20 bg-background/70 px-5 py-3 text-sm font-bold text-primary shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10">Explore services <ArrowUpRight className="h-4 w-4" /></Link>
       </div>
-    );
-  }
 
-  const activeServices = services.length > 0 ? services : fallbackServices;
-  const cardServices = activeServices.filter((s) => s.layoutType === "card");
-  const splitServices = activeServices.filter((s) => s.layoutType === "split");
-
-  return (
-    <div className="pb-14 px-6 md:px-12 lg:px-24 pt-16 md:pt-20 bg-[#f5f9ff]">
-      <p className="text-2xl md:text-3xl text-center">We Are</p>
-      <h1 className="text-3xl md:text-5xl font-semibold text-center mt-3 mb-10 md:mb-14">
-        Offering Reliable Services
-      </h1>
-      <div className="space-y-8">
-        {/* First Row: Card Service 0 */}
-        {cardServices[0] && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-            <div className="w-full min-h-[300px] relative">
-              <Image
-                src={cardServices[0].image || "/s1.jpg"}
-                alt={cardServices[0].title}
-                width={600}
-                height={500}
-                className="w-full h-full object-cover absolute inset-0"
-              />
-            </div>
-            <div className="bg-white p-8 md:p-12 flex flex-col justify-center">
-              <h1 className="text-2xl md:text-4xl font-bold text-gray-900">
-                {cardServices[0].title}
-              </h1>
-              <p className="text-gray-600 mt-4 md:mt-6 text-sm md:text-base leading-relaxed">
-                {cardServices[0].description}
-              </p>
-              <div>
-                <Link href={`/servicedetail/${cardServices[0]._id}`}>
-                  <Button className="bg-[#0071ef] hover:bg-blue-700 text-white mt-8 gap-2 px-8 py-6 rounded-xl font-semibold shadow-lg shadow-blue-500/20 transition-all">
-                    Read More <ChevronsRight className="w-5 h-5" />
-                  </Button>
-                </Link>
-              </div>
-            </div>
+      {loading ? <div className="flex min-h-64 items-center justify-center gap-3 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin text-primary" /> Loading clinic services…</div> : services.length ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {services.map((service, index) => <motion.article key={service._id || service.title} initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .15 }} transition={{ duration: .45, delay: index * .06 }} whileHover={{ y: -6 }} className="surface-card group overflow-hidden">
+          <div className="image-shine relative aspect-[1.58] overflow-hidden bg-primary/5">
+            <Image src={service.image || "/s1.jpg"} alt={service.title || "Clinic service"} fill sizes="(max-width: 640px) 100vw, (max-width: 1200px) 50vw, 33vw" className="object-cover transition duration-700 group-hover:scale-[1.055]" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-transparent" />
+            <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-slate-950/30 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-lg"><Sparkles className="h-3.5 w-3.5" /> Swasthya care</span>
           </div>
-        )}
-
-        {/* Second Row: Split Services */}
-        {splitServices.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {splitServices.map((svc) => (
-              <div key={svc._id} className="grid grid-cols-1 sm:grid-cols-2 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                <div className="min-h-[250px] relative">
-                  <Image
-                    src={svc.image || "/s2.jpg"}
-                    alt={svc.title}
-                    width={400}
-                    height={400}
-                    className="w-full h-full object-cover absolute inset-0"
-                  />
-                </div>
-                <div className="p-6 md:p-8 flex flex-col justify-center" style={{ backgroundColor: svc.bgColor || "#3156a3" }}>
-                  <h1 className="text-xl md:text-2xl font-bold text-white">
-                    {svc.title}
-                  </h1>
-                  <p className="text-white/90 mt-3 text-sm md:text-base leading-relaxed">
-                    {svc.description}
-                  </p>
-                  <div>
-                    <Link href={`/servicedetail/${svc._id}`}>
-                      <Button className="text-[#0071ef] bg-white hover:bg-gray-100 mt-6 gap-2 px-6 py-5 rounded-xl font-bold shadow transition-all">
-                        Read More <ChevronsRight className="w-5 h-5" />
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ))}
+          <div className="p-6 sm:p-7">
+            <h3 className="text-xl font-bold tracking-tight">{service.title}</h3>
+            <p className="mt-3 line-clamp-3 text-sm leading-6 text-muted-foreground">{service.description}</p>
+            <Link href={`/servicedetail/${service._id || "general"}`} className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-primary transition-all group-hover:gap-3">View service <ArrowUpRight className="h-4 w-4" /></Link>
           </div>
-        )}
-
-        {/* Third Row: Card Service 1 */}
-        {cardServices[1] && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-            <div className="bg-white p-8 md:p-12 flex flex-col justify-center order-2 md:order-1">
-              <h1 className="text-2xl md:text-4xl font-bold text-gray-900">
-                {cardServices[1].title}
-              </h1>
-              <p className="text-gray-600 mt-4 md:mt-6 text-sm md:text-base leading-relaxed">
-                {cardServices[1].description}
-              </p>
-              <div>
-                <Link href={`/servicedetail/${cardServices[1]._id}`}>
-                  <Button className="bg-[#0071ef] hover:bg-blue-700 text-white mt-8 gap-2 px-8 py-6 rounded-xl font-semibold shadow-lg shadow-blue-500/20 transition-all">
-                    Read More <ChevronsRight className="w-5 h-5" />
-                  </Button>
-                </Link>
-              </div>
-            </div>
-            <div className="w-full min-h-[300px] relative order-1 md:order-2">
-              <Image
-                src={cardServices[1].image || "/s4.jpg"}
-                alt={cardServices[1].title}
-                width={600}
-                height={500}
-                className="w-full h-full object-cover absolute inset-0"
-              />
-            </div>
-          </div>
-        )}
-      </div>
+        </motion.article>)}
+      </div> : <div className="surface-card mx-auto max-w-2xl p-8 text-center"><h3 className="text-lg font-bold">Clinic services are being updated</h3><p className="mt-2 text-sm text-muted-foreground">You can still explore the care team and request a visit.</p><Link href="/pages/doctor" className="mt-5 inline-flex items-center gap-2 font-semibold text-primary">Meet the doctors <ArrowUpRight className="h-4 w-4" /></Link></div>}
     </div>
-  );
-};
-
-export default Services;
+  </section>;
+}

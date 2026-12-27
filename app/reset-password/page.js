@@ -1,140 +1,35 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Lock, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { API_BASE_URL } from "../config/api";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 
 export default function ResetPassword() {
+  const [token, setToken] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
   const router = useRouter();
-
   useEffect(() => {
-    // Check if resetToken exists
-    const token = localStorage.getItem("resetToken");
-    if (!token) {
-      router.push("/forgot-password");
-    }
-  }, [router]);
-
-  const handleResetSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters long");
-      setLoading(false);
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("Passwords do not match");
-      setLoading(false);
-      return;
-    }
-
+    const value = new URLSearchParams(window.location.search).get("token") || "";
+    setToken(value);
+    if (value) window.history.replaceState(null, "", "/reset-password");
+  }, []);
+  const submit = async (event) => {
+    event.preventDefault(); setError(""); setMessage("");
+    if (password !== confirm) { setError("Passwords do not match."); return; }
+    setBusy(true);
     try {
-      const resetToken = localStorage.getItem("resetToken");
-
-      const res = await fetch(`${API_BASE_URL}/api/v1/auth/reset-password`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resetToken, newPassword: password }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to reset password");
-      }
-
-      // Clear token and redirect
-      localStorage.removeItem("resetToken");
-      router.push("/login?reset=success");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+      const response = await fetch("/api/v1/auth/reset-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, newPassword: password }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not reset your password.");
+      setMessage(data.message);
+      setTimeout(() => router.replace("/login"), 1500);
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
   };
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-      <div className="absolute bottom-0 left-0 w-96 h-96 bg-accent/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2" />
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md bg-card border border-white/20 dark:border-slate-800/50 rounded-3xl p-8 shadow-2xl relative z-10 backdrop-blur-md"
-      >
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center text-primary-foreground font-bold text-2xl mx-auto mb-4 shadow-lg shadow-primary/20">
-            S
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight">Create New Password</h1>
-          <p className="text-muted-foreground text-sm mt-2">Enter your new secure password below</p>
-        </div>
-
-        {error && (
-          <div className="mb-6 p-4 bg-destructive/10 text-destructive text-sm rounded-xl border border-destructive/20 text-center font-medium">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleResetSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium">New Password</label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-muted/50 border border-border rounded-xl py-3 pl-10 pr-4 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                placeholder="••••••••"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Confirm New Password</label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-              <input
-                type="password"
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full bg-muted/50 border border-border rounded-xl py-3 pl-10 pr-4 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                placeholder="••••••••"
-              />
-            </div>
-          </div>
-
-          <Button 
-            type="submit" 
-            disabled={loading}
-            className="w-full h-12 rounded-xl text-md font-bold mt-6 shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-95"
-          >
-            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Reset Password"}
-          </Button>
-        </form>
-
-        <p className="text-center text-sm text-muted-foreground mt-6">
-          Cancel and{" "}
-          <Link href="/login" className="text-primary hover:underline font-medium">
-            return to Login
-          </Link>
-        </p>
-      </motion.div>
-    </div>
-  );
+  return <main className="min-h-screen flex items-center justify-center bg-background p-4"><section className="w-full max-w-md rounded-3xl border bg-card p-8 shadow-xl"><h1 className="text-2xl font-bold">Choose a new password</h1><p className="mt-3 text-sm text-muted-foreground">Use at least 12 characters. The reset link works once and expires after 15 minutes.</p>{error && <p role="alert" className="mt-5 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}{message && <p role="status" className="mt-5 rounded-xl bg-green-600/10 p-3 text-sm text-green-800">{message}</p>}{token ? <form onSubmit={submit} className="mt-6 space-y-4"><label className="block space-y-2 text-sm font-medium">New password<input type="password" minLength={12} maxLength={128} autoComplete="new-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-xl border bg-background px-3 py-3" /></label><label className="block space-y-2 text-sm font-medium">Confirm password<input type="password" minLength={12} maxLength={128} autoComplete="new-password" required value={confirm} onChange={(event) => setConfirm(event.target.value)} className="w-full rounded-xl border bg-background px-3 py-3" /></label><Button disabled={busy} className="w-full rounded-xl">{busy ? "Saving…" : "Reset password"}</Button></form> : <p className="mt-5 text-sm text-destructive">This reset link is missing or invalid. <Link href="/forgot-password" className="underline">Request another link.</Link></p>}</section></main>;
 }

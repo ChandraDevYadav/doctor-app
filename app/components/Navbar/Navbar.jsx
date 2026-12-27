@@ -1,11 +1,12 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Search, ShoppingCart, User, Menu } from "lucide-react";
+import { ArrowUpRight, LogOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { Menu, X } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,58 +16,41 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ModeToggle } from "@/components/ModeToggle";
 import { useState, useEffect } from "react";
-import { LogOut } from "lucide-react";
 
 const Navbar = ({ isScrolled, onBookClick }) => {
   const pathname = usePathname();
   const [user, setUser] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch (err) {
-        console.error(err);
-      }
-    }
+    fetch("/api/v1/auth/me")
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => setUser(data?.data?.user || null))
+      .catch(() => setUser(null));
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("resetToken");
-    window.location.href = "/login";
+    fetch("/api/v1/auth/logout", { method: "POST" }).finally(() => {
+      window.location.href = "/login";
+    });
   };
 
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "Departments", href: "/departments" },
+    { name: "Doctors", href: "/pages/doctor" },
+    { name: "Health guide", href: "/assistant" },
+    { name: "Services", href: "/service" },
     { name: "About", href: "/about" },
-    {
-      name: "Doctors",
-      href: "/pages/doctor",
-      dropdown: [
-        { name: "All Doctors", href: "/pages/doctor" },
-        { name: "Details", href: "/pages/doctordetail" },
-      ],
-    },
-    {
-      name: "Services",
-      href: "/service",
-      dropdown: [
-        { name: "Our Services", href: "/service" },
-        { name: "Service Detail", href: "/servicedetail" },
-      ],
-    },
+    { name: "Contact", href: "/pages/contact" },
   ];
 
   return (
     <motion.div
       className={`sticky top-0 w-full z-50 transition-all duration-300 ${
         isScrolled
-          ? "bg-background/80 backdrop-blur-lg border-b shadow-sm py-2"
-          : "bg-background py-4"
+          ? "glass-nav py-2"
+          : "border-b border-transparent bg-background/60 py-4 backdrop-blur-lg"
       }`}
     >
       <div className="container mx-auto px-4 md:px-6 flex items-center justify-between">
@@ -74,7 +58,7 @@ const Navbar = ({ isScrolled, onBookClick }) => {
         <Link href="/" className="flex items-center gap-2 group">
           <motion.div
             whileHover={{ rotate: 15 }}
-            className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-primary-foreground font-bold text-xl shadow-lg shadow-primary/20"
+            className="relative w-10 h-10 overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-blue-500 to-accent flex items-center justify-center text-primary-foreground font-bold text-xl shadow-lg shadow-primary/25 ring-1 ring-white/50"
           >
             S
           </motion.div>
@@ -84,73 +68,23 @@ const Navbar = ({ isScrolled, onBookClick }) => {
         </Link>
 
         {/* Navigation Links */}
-        <nav className="hidden md:flex items-center gap-1">
+        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1 rounded-full border border-border/50 bg-background/45 p-1 backdrop-blur-lg">
           {navLinks.map((link) => (
-            <div key={link.name}>
-              {link.dropdown ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      className={`px-4 py-2 text-sm font-medium transition-all hover:bg-primary/5 hover:text-primary ${
-                        pathname.startsWith(link.href) ? "text-primary bg-primary/5" : ""
-                      }`}
-                    >
-                      {link.name}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-48 p-2 animate-in fade-in slide-in-from-top-2">
-                    {link.dropdown.map((item) => (
-                      <DropdownMenuItem key={item.name} asChild>
-                        <Link href={item.href} className="w-full cursor-pointer rounded-md">
-                          {item.name}
-                        </Link>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ) : (
-                <Button
-                  variant="ghost"
-                  asChild
-                  className={`px-4 py-2 text-sm font-medium transition-all hover:bg-primary/5 hover:text-primary ${
-                    pathname === link.href ? "text-primary bg-primary/5" : ""
-                  }`}
-                >
-                  <Link href={link.href}>{link.name}</Link>
-                </Button>
-              )}
-            </div>
+            <Button key={link.name} variant="ghost" asChild className={`rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/10 hover:text-primary ${pathname === link.href ? "bg-primary/10 text-primary shadow-sm" : "text-muted-foreground"}`}>
+              <Link href={link.href}>{link.name}</Link>
+            </Button>
           ))}
         </nav>
 
         {/* Actions */}
         <div className="flex items-center gap-2 md:gap-4">
-          <div className="hidden sm:flex items-center bg-muted/50 rounded-full px-3 py-1 border focus-within:ring-2 ring-primary/20 transition-all">
-            <Search className="w-4 h-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search..."
-              className="bg-transparent border-none outline-none px-2 py-1 text-sm w-24 lg:w-48 placeholder:text-muted-foreground"
-            />
-          </div>
-          
           <div className="flex items-center gap-1 md:gap-2">
             <ModeToggle />
-            
-            <Button variant="ghost" size="icon" className="relative rounded-full hover:bg-primary/5">
-              <ShoppingCart className="h-5 w-5" />
-              <motion.span
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                className="absolute top-1 right-1 w-2.5 h-2.5 bg-destructive rounded-full border-2 border-background"
-              />
-            </Button>
 
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="rounded-full overflow-hidden hover:bg-primary/5 border-2 border-transparent focus-visible:border-primary">
+                  <Button variant="ghost" size="icon" aria-label="Open account menu" className="rounded-full overflow-hidden border-2 border-primary/15 shadow-sm transition-all hover:scale-105 hover:border-primary/50">
                     {user.profileImage ? (
                       <Image src={user.profileImage} alt={user.name} width={32} height={32} className="w-full h-full object-cover" />
                     ) : (
@@ -167,13 +101,8 @@ const Navbar = ({ isScrolled, onBookClick }) => {
                   </div>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link href="/pages/profile" className="cursor-pointer">My Profile</Link>
+                    <Link href={user.role === "admin" ? "/admin" : user.role === "doctor" ? "/doctor" : "/profile"} className="cursor-pointer">{user.role === "doctor" ? "Doctor workspace" : user.role === "admin" ? "Clinic dashboard" : "Patient dashboard"}</Link>
                   </DropdownMenuItem>
-                  {user.role === "admin" && (
-                    <DropdownMenuItem asChild>
-                      <Link href="/admin" className="cursor-pointer">Admin Dashboard</Link>
-                    </DropdownMenuItem>
-                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className="text-red-500 focus:text-red-500 cursor-pointer">
                     <LogOut className="mr-2 h-4 w-4" />
@@ -183,8 +112,8 @@ const Navbar = ({ isScrolled, onBookClick }) => {
               </DropdownMenu>
             ) : (
               <Link href="/login">
-                <Button variant="outline" className="hidden sm:flex rounded-full">
-                  Login
+                  <Button variant="outline" className="hidden sm:flex rounded-full border-primary/20 bg-background/65 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5">
+                  Sign in
                 </Button>
               </Link>
             )}
@@ -192,13 +121,45 @@ const Navbar = ({ isScrolled, onBookClick }) => {
             <Button 
               variant="default" 
               onClick={onBookClick}
-              className="hidden lg:flex rounded-full px-6 shadow-lg shadow-primary/20 transition-all hover:shadow-xl hover:shadow-primary/30 active:scale-95"
+              className="shine-button hidden lg:flex rounded-full px-5"
             >
-              Book Appointment
+              Book <ArrowUpRight className="ml-1 h-4 w-4" />
             </Button>
           </div>
+          <button
+            type="button"
+            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border/70 bg-background/70 text-foreground shadow-sm backdrop-blur md:hidden"
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
       </div>
+      <AnimatePresence>
+        {menuOpen && <motion.nav
+          aria-label="Mobile navigation"
+          initial={{ opacity: 0, y: -8, scale: .985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -8, scale: .985 }}
+          transition={{ duration: .18 }}
+          className="absolute left-3 right-3 top-full mt-2 rounded-3xl border border-white/60 bg-background/95 p-3 shadow-2xl shadow-slate-950/15 backdrop-blur-2xl md:hidden dark:border-white/10"
+        >
+          <div className="grid grid-cols-2 gap-2">
+            {navLinks.map((link) => <Link
+              key={link.name}
+              href={link.href}
+              onClick={() => setMenuOpen(false)}
+              className={`rounded-2xl px-4 py-3 text-sm font-semibold transition-colors ${pathname === link.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+            >{link.name}</Link>)}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/60 pt-3">
+            <Button variant="outline" asChild className="rounded-xl"><Link href={user ? (user.role === "patient" ? "/profile" : user.role === "doctor" ? "/doctor" : "/admin") : "/login"} onClick={() => setMenuOpen(false)}>{user ? "My workspace" : "Sign in"}</Link></Button>
+            <Button onClick={() => { setMenuOpen(false); onBookClick?.(); }} className="shine-button rounded-xl">Book a visit</Button>
+          </div>
+        </motion.nav>}
+      </AnimatePresence>
     </motion.div>
   );
 };

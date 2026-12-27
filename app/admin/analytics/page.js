@@ -15,7 +15,6 @@ import {
   Legend
 } from "recharts";
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
 import { API_BASE_URL } from "../../config/api";
 
 export default function AdminAnalytics() {
@@ -24,16 +23,11 @@ export default function AdminAnalytics() {
   useEffect(() => {
     const fetchAnalytics = async () => {
       try {
-        const token = localStorage.getItem("token");
-        if (!token) {
-          window.location.href = "/login";
-          return;
-        }
         const res = await fetch(`${API_BASE_URL}/api/v1/admin/analytics`, {
-          headers: { Authorization: `Bearer ${token}` }
+          credentials: "same-origin"
         });
         if (res.status === 401 || res.status === 403) {
-          window.location.href = "/login";
+          window.location.href = "/admin/login";
           return;
         }
         const data = await res.json();
@@ -107,11 +101,9 @@ export default function AdminAnalytics() {
           </motion.div>
         </div>
 
-        <div className="bg-primary/5 p-8 rounded-[2rem] border border-primary/10 flex flex-col items-center text-center space-y-4">
-          <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center text-white font-bold text-2xl">A</div>
-          <h2 className="text-2xl font-bold">Smart AI Insights</h2>
-          <p className="text-muted-foreground max-w-xl">Our AI suggests that cardiac appointments are up by 20% this month. Consider onboarding more cardiologists to meet the demand.</p>
-          <Button className="rounded-xl px-8">Generate Full Report</Button>
+        <div className="bg-primary/5 p-6 rounded-2xl border border-primary/10">
+          <h2 className="font-bold">Clinic insights</h2>
+          <p className="mt-2 text-sm text-muted-foreground">This view shows recorded appointment data. Trend analysis will appear when enough verified clinic data is available.</p>
         </div>
       </div>
     </AdminLayout>

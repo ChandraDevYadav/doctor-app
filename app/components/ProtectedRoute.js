@@ -9,12 +9,12 @@ export default function ProtectedRoute({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      router.push("/login");
-    } else {
-      setIsAuthenticated(true);
-    }
+    fetch("/api/v1/auth/me")
+      .then((response) => {
+        if (!response.ok) throw new Error("Not signed in");
+        setIsAuthenticated(true);
+      })
+      .catch(() => router.replace("/login"));
   }, [router]);
 
   if (!isAuthenticated) {

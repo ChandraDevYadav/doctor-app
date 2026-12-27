@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Mail, Lock, User, UserPlus, Loader2, ShieldQuestion } from "lucide-react";
+import { Mail, Lock, User, UserPlus, Loader2, Phone } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { FiCamera } from "react-icons/fi";
@@ -17,19 +17,20 @@ export default function Register() {
     email: "",
     password: "",
     confirmPassword: "",
-    petName: "",
+    phone: "",
     profileImage: ""
   });
   const [imagePreview, setImagePreview] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [consent, setConsent] = useState(false);
   const router = useRouter();
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setError("Image size should be less than 5MB");
+      if (file.size > 500 * 1024) {
+        setError("Profile image must be smaller than 500KB");
         return;
       }
       const reader = new FileReader();
@@ -46,8 +47,8 @@ export default function Register() {
     setLoading(true);
     setError("");
 
-    if (formData.password.length < 8) {
-      setError("Password must be at least 8 characters long");
+    if (formData.password.length < 12) {
+      setError("Password must be at least 12 characters long");
       setLoading(false);
       return;
     }
@@ -68,7 +69,8 @@ export default function Register() {
           username: formData.username,
           email: formData.email,
           password: formData.password,
-          petName: formData.petName,
+          phone: formData.phone,
+          consent,
           ...(formData.profileImage && { profileImage: formData.profileImage })
         }),
       });
@@ -81,7 +83,7 @@ export default function Register() {
 
       if (data.status === "success" || data.token) {
         // Registration successful
-        router.push("/login?registered=true");
+        router.push("/profile");
       }
     } catch (err) {
       setError(err.message);
@@ -105,6 +107,7 @@ export default function Register() {
           <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center text-primary-foreground font-bold text-2xl mx-auto mb-4 shadow-lg shadow-primary/20">
             S
           </div>
+
           <h1 className="text-2xl font-bold tracking-tight">Create Account</h1>
           <p className="text-muted-foreground text-sm mt-2">Join us to manage your health</p>
         </div>
@@ -226,20 +229,23 @@ export default function Register() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Security Question: Pet Name</label>
+            <label className="text-sm font-medium">Phone number (optional)</label>
             <div className="relative">
-              <ShieldQuestion className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
               <input
-                type="text"
-                required
-                value={formData.petName}
-                onChange={(e) => setFormData({ ...formData, petName: e.target.value })}
+                type="tel"
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 className="w-full bg-muted/50 border border-border rounded-xl py-3 pl-10 pr-4 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                placeholder="Fluffy"
+                placeholder="+977 ..."
               />
             </div>
-            <p className="text-xs text-muted-foreground">This is used for account recovery</p>
           </div>
+
+          <label className="flex items-start gap-3 text-sm text-muted-foreground">
+            <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
+            <span>I consent to the clinic using my account and appointment details to provide healthcare services. Read the <Link href="/privacy" className="text-primary underline">privacy notice</Link>.</span>
+          </label>
 
           <Button 
             type="submit" 
@@ -255,6 +261,7 @@ export default function Register() {
               Sign In
             </Link>
           </p>
+          <p className="text-center text-sm text-muted-foreground">Are you a clinician? <Link href="/doctor/register" className="text-primary hover:underline font-medium">Apply to join</Link></p>
         </form>
       </motion.div>
     </div>

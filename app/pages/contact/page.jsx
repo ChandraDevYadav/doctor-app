@@ -22,12 +22,19 @@ const Page = () => {
     setSelectedDepartment(e.target.value);
   };
 
-  const handleSubmit = (e) => {
+  const [submission, setSubmission] = useState({ busy: false, error: "", success: "" });
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Handle form submission logic here
-    console.log('Form submitted:', formData);
-    // Clear the form after submission
-    setFormData({ name: '', email: '', message: '' });
+    setSubmission({ busy: true, error: "", success: "" });
+    try {
+      const response = await fetch("/api/v1/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...formData, department: selectedDepartment }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not send your message.");
+      setFormData({ name: "", email: "", message: "" });
+      setSelectedDepartment("");
+      setSubmission({ busy: false, error: "", success: data.message });
+    } catch (error) { setSubmission({ busy: false, error: error.message, success: "" }); }
   };
 
   return (
@@ -63,11 +70,11 @@ const Page = () => {
               </div>
               <div className='border-l-4 border-l-blue-600 rounded pl-3'>
                 <h1 className='font-bold text-xl'>Email Address:</h1>
-                <Link href=''>support@chandradev</Link>
+                <a href='mailto:info@swasthya.com'>info@swasthya.com</a>
               </div>
               <div className='border-l-4 border-l-blue-600 rounded pl-3 mt-6'>
                 <h1 className='font-bold text-xl'>Website Address:</h1>
-                <Link href=''>http://chandradev@</Link>
+                <Link href='/'>Swasthya clinic website</Link>
               </div>
             </div>
           </div>
@@ -76,6 +83,8 @@ const Page = () => {
           <div>
             <h2 className="text-2xl font-semibold mb-4">Send Us a Message</h2>
             <form onSubmit={handleSubmit}>
+              {submission.error && <p role="alert" className="mb-4 text-sm text-red-600">{submission.error}</p>}
+              {submission.success && <p role="status" className="mb-4 text-sm text-green-700">{submission.success}</p>}
               <div className="mb-4">
                 <label className="block text-sm font-medium">Name</label>
                 <input
@@ -129,9 +138,10 @@ const Page = () => {
               </div>
               <button
                 type="submit"
+                disabled={submission.busy}
                 className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
               >
-                Send Message
+                {submission.busy ? "Sending…" : "Send Message"}
               </button>
             </form>
           </div>

@@ -1,34 +1,36 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ChevronsRight, Calendar, User, Phone, Stethoscope, CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
+import { Calendar, CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { getDepartments } from "../../services/contentService";
 import { API_BASE_URL } from "../../config/api";
 
 const AppointmentForm = () => {
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    department: "",
     date: "",
+    doctorId: "",
+    timeSlot: "",
   });
   const [doctors, setDoctors] = useState([]);
-  const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [bookingError, setBookingError] = useState("");
+  const [slots, setSlots] = useState([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
 
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
         const res = await fetch(`${API_BASE_URL}/api/v1/patients/doctors`);
         const data = await res.json();
-        if (data.status === "success") setDoctors(data.data.doctors);
+        if (data.status === "success") setDoctors(data.data.doctors || []);
+        const session = await fetch("/api/v1/auth/me");
+        const sessionData = session.ok ? await session.json() : null;
+        setSignedIn(sessionData?.data?.user?.role === "patient");
 
-        const depts = await getDepartments();
-        if (depts) setDepartments(depts);
       } catch (err) {
         console.error("Error fetching initial data:", err);
       }
@@ -36,13 +38,31 @@ const AppointmentForm = () => {
     fetchInitialData();
   }, []);
 
+  useEffect(() => {
+    if (!formData.doctorId || !formData.date) {
+      setSlots([]);
+      return;
+    }
+    let cancelled = false;
+    setSlotsLoading(true);
+    fetch(`/api/v1/availability?doctorId=${encodeURIComponent(formData.doctorId)}&date=${encodeURIComponent(formData.date)}`)
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Could not load available times.");
+        if (!cancelled) setSlots(data.data.slots || []);
+      })
+      .catch((error) => { if (!cancelled) { setSlots([]); setBookingError(error.message); } })
+      .finally(() => { if (!cancelled) setSlotsLoading(false); });
+    return () => { cancelled = true; };
+  }, [formData.doctorId, formData.date]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const doctorId = doctors[0]?._id;
-      if (!doctorId) {
-        alert("No doctors available to book!");
+      setBookingError("");
+      if (!formData.doctorId) {
+        setBookingError("Choose a doctor to continue.");
         return;
       }
 
@@ -50,31 +70,38 @@ const AppointmentForm = () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          doctorId,
+          doctorId: formData.doctorId,
           date: formData.date,
-          timeSlot: "10:00 AM",
-          notes: `Name: ${formData.name}, Phone: ${formData.phone}, Dept: ${formData.department}`,
+          timeSlot: formData.timeSlot,
+          notes: "",
         }),
       });
       const data = await res.json();
       if (data.status === "success") {
         setIsSuccess(true);
       } else {
-        alert("Booking failed: " + data.message);
+        setBookingError(data.message || "Booking failed. Please try again.");
       }
     } catch (err) {
       console.error(err);
-      alert("An error occurred during booking.");
+      setBookingError("An error occurred during booking. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  const nextStep = () => setStep(step + 1);
+  const nextStep = () => {
+    if (!formData.doctorId) {
+      setBookingError("Choose an available doctor to continue.");
+      return;
+    }
+    setBookingError("");
+    setStep(step + 1);
+  };
   const prevStep = () => setStep(step - 1);
 
   return (
-    <section className="py-24 bg-muted/30 relative overflow-hidden">
+    <section id="appointment" className="py-24 bg-muted/30 relative overflow-hidden">
       {/* Background patterns */}
       <div className="absolute top-0 left-0 w-full h-full opacity-[0.03] pointer-events-none" style={{ backgroundImage: "radial-gradient(circle at 2px 2px, black 1px, transparent 0)", backgroundSize: "40px 40px" }} />
 
@@ -139,39 +166,24 @@ const AppointmentForm = () => {
                   </div>
 
                   <form onSubmit={handleSubmit} className="space-y-6">
-                    {step === 1 ? (
+                    {!signedIn ? (
+                      <div className="space-y-4 text-center">
+                        <p className="text-muted-foreground">Sign in or create a patient account to book securely.</p>
+                        <Button type="button" onClick={() => { window.location.href = "/login"; }} className="w-full rounded-2xl py-6">Sign in to book</Button>
+                      </div>
+                    ) : step === 1 ? (
                       <motion.div
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         className="space-y-6"
                       >
                         <div className="space-y-2">
-                          <label className="text-sm font-medium text-muted-foreground">Full Name</label>
-                          <div className="relative group">
-                            <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                            <input
-                              type="text"
-                              required
-                              placeholder="John Doe"
-                              value={formData.name}
-                              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                              className="w-full bg-muted/50 border rounded-2xl py-4 pl-12 pr-4 focus:ring-2 ring-primary/20 outline-none transition-all"
-                            />
-                          </div>
-                        </div>
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium text-muted-foreground">Phone Number</label>
-                          <div className="relative group">
-                            <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                            <input
-                              type="tel"
-                              required
-                              placeholder="+1 (234) 567-890"
-                              value={formData.phone}
-                              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                              className="w-full bg-muted/50 border rounded-2xl py-4 pl-12 pr-4 focus:ring-2 ring-primary/20 outline-none transition-all"
-                            />
-                          </div>
+                          <label className="text-sm font-medium text-muted-foreground">Choose a doctor</label>
+                          <select required value={formData.doctorId} onChange={(e) => setFormData({ ...formData, doctorId: e.target.value, timeSlot: "" })} className="w-full bg-muted/50 border rounded-2xl py-4 px-4 outline-none focus:ring-2 ring-primary/20">
+                            <option value="">Select an available doctor</option>
+                            {doctors.map((doctor) => <option key={doctor._id} value={doctor._id}>{doctor.userId?.name} — {doctor.specialization}</option>)}
+                          </select>
+                          {!doctors.length && <p className="text-sm text-muted-foreground">No approved doctors are accepting bookings yet.</p>}
                         </div>
                         <Button type="button" onClick={nextStep} className="w-full rounded-2xl py-8 text-lg font-bold gap-2">
                           Continue <ArrowRight className="w-5 h-5" />
@@ -184,45 +196,29 @@ const AppointmentForm = () => {
                         className="space-y-6"
                       >
                         <div className="space-y-2">
-                          <label className="text-sm font-medium text-muted-foreground">Department</label>
-                          <div className="relative group">
-                            <Stethoscope className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                            <select
-                              required
-                              value={formData.department}
-                              onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                              className="w-full bg-muted/50 border rounded-2xl py-4 pl-12 pr-4 focus:ring-2 ring-primary/20 outline-none transition-all appearance-none cursor-pointer"
-                            >
-                              <option value="">Select Specialization</option>
-                              {departments.length > 0 ? (
-                                departments.map((dept) => (
-                                  <option key={dept.value} value={dept.title}>
-                                    {dept.title}
-                                  </option>
-                                ))
-                              ) : (
-                                <>
-                                  <option value="Cardiology">Cardiology</option>
-                                  <option value="Dermatology">Dermatology</option>
-                                  <option value="Pediatrics">Pediatrics</option>
-                                </>
-                              )}
-                            </select>
-                          </div>
-                        </div>
-                        <div className="space-y-2">
                           <label className="text-sm font-medium text-muted-foreground">Select Date</label>
                           <div className="relative group">
                             <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
                             <input
                               type="date"
                               required
+                              min={new Date().toISOString().slice(0, 10)}
                               value={formData.date}
-                              onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                              onChange={(e) => setFormData({ ...formData, date: e.target.value, timeSlot: "" })}
                               className="w-full bg-muted/50 border rounded-2xl py-4 pl-12 pr-4 focus:ring-2 ring-primary/20 outline-none transition-all cursor-pointer"
                             />
                           </div>
                         </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium text-muted-foreground">Select time</label>
+                          <select required disabled={slotsLoading || !slots.length} value={formData.timeSlot} onChange={(e) => setFormData({ ...formData, timeSlot: e.target.value })} className="w-full bg-muted/50 border rounded-2xl py-4 px-4 outline-none focus:ring-2 ring-primary/20 disabled:opacity-60">
+                            <option value="">Choose a time</option>
+                            {slots.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
+                          </select>
+                          {formData.date && !slotsLoading && !slots.length && <p className="text-sm text-muted-foreground">No times are available for this doctor on that date.</p>}
+                          {slotsLoading && <p className="text-sm text-muted-foreground">Loading available times…</p>}
+                        </div>
+                        {bookingError && <p role="alert" className="text-sm text-destructive">{bookingError}</p>}
                         <div className="flex gap-4">
                           <Button type="button" variant="outline" onClick={prevStep} className="w-1/3 rounded-2xl py-8 gap-2 border-2">
                             <ArrowLeft className="w-5 h-5" /> Back
@@ -245,11 +241,11 @@ const AppointmentForm = () => {
                   <div className="w-24 h-24 bg-green-100 dark:bg-green-500/20 text-green-600 rounded-full flex items-center justify-center mx-auto mb-8 animate-bounce">
                     <CheckCircle2 className="w-12 h-12" />
                   </div>
-                  <h3 className="text-3xl font-bold">Appointment Confirmed!</h3>
+                  <h3 className="text-3xl font-bold">Appointment Requested</h3>
                   <p className="text-muted-foreground text-lg max-w-sm mx-auto">
-                    Thank you for choosing Swasthya. We have sent the confirmation details to your phone.
+                    Your request is with the clinic. You can check its status after signing in.
                   </p>
-                  <Button onClick={() => { setIsSuccess(false); setStep(1); setFormData({name:"", phone:"", department:"", date:""}) }} className="rounded-full px-10 py-6 text-lg font-bold bg-green-600 hover:bg-green-700 text-white">
+                  <Button onClick={() => { setIsSuccess(false); setStep(1); setFormData({date:"", doctorId:"", timeSlot:""}) }} className="rounded-full px-10 py-6 text-lg font-bold bg-green-600 hover:bg-green-700 text-white">
                     Book Another
                   </Button>
                 </motion.div>

@@ -1,16 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import AdminLayout from "../../components/Admin/AdminLayout";
-import { 
-  User, 
-  Mail, 
-  ShieldCheck, 
-  Clock, 
-  ChevronLeft, 
-  ChevronRight,
-  UserCog
-} from "lucide-react";
+import { Mail, ShieldCheck, Clock, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
@@ -21,37 +13,55 @@ export default function AdminUsers() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [error, setError] = useState("");
+  const [busyUser, setBusyUser] = useState("");
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        window.location.href = "/login";
-        return;
-      }
       const res = await fetch(`${API_BASE_URL}/api/v1/admin/users?page=${page}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: "same-origin"
       });
       if (res.status === 401 || res.status === 403) {
-        window.location.href = "/login";
+        window.location.href = "/admin/login";
         return;
       }
       const data = await res.json();
       if (data.status === "success") {
         setUsers(data.data.users);
         setTotal(data.total);
-      }
+      } else setError(data.message || "Could not load accounts.");
     } catch (err) {
-      console.error(err);
+      setError(err.message || "Could not load accounts.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [page]);
 
   useEffect(() => {
     fetchUsers();
-  }, [page]);
+  }, [fetchUsers]);
+
+  const toggleUser = async (user) => {
+    const active = user.active === false;
+    setBusyUser(user._id);
+    setError("");
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/admin/users`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: user._id, active }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not update this account.");
+      await fetchUsers();
+    } catch (err) {
+      setError(err.message || "Could not update this account.");
+    } finally {
+      setBusyUser("");
+    }
+  };
 
   return (
     <AdminLayout>
@@ -60,6 +70,8 @@ export default function AdminUsers() {
           <h1 className="text-3xl font-bold tracking-tight">User Management</h1>
           <p className="text-muted-foreground">Manage patients and registered accounts on the platform.</p>
         </div>
+
+        {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           <AnimatePresence mode="popLayout">
@@ -120,9 +132,18 @@ export default function AdminUsers() {
                 <div className="mt-6 pt-6 border-t flex justify-between items-center">
                   <div className="flex flex-col">
                     <span className="text-[10px] font-bold text-muted-foreground uppercase">Last Active</span>
-                    <span className="text-xs font-medium">Just now</span>
+                    <span className="text-xs font-medium">Activity not tracked</span>
                   </div>
-                  <Button variant="secondary" size="sm" className="rounded-xl font-bold text-xs">Manage User</Button>
+                  <Button
+                    variant={user.active === false ? "secondary" : "outline"}
+                    size="sm"
+                    disabled={busyUser === user._id || user.role === "admin"}
+                    onClick={() => toggleUser(user)}
+                    className="rounded-xl font-bold text-xs"
+                  >
+                    <UserCog className="mr-2 h-4 w-4" />
+                    {busyUser === user._id ? "Saving…" : user.active === false ? "Reactivate" : "Deactivate"}
+                  </Button>
                 </div>
               </motion.div>
             ))}
@@ -143,7 +164,7 @@ export default function AdminUsers() {
             </Button>
             <Button 
               variant="outline" 
-              disabled={page * 10 >= total}
+              disabled={page * 20 >= total}
               onClick={() => setPage(page + 1)}
               className="rounded-xl px-6 h-10 border-2"
             >

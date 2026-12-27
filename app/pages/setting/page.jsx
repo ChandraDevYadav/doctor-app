@@ -1,212 +1,51 @@
-'use client';
-import Link from 'next/link';
-import React, { useState } from 'react';
+"use client";
 
-const Page = () => { // Changed 'page' to 'Page'
-  const [profile, setProfile] = useState({
-    name: 'Dr. Emily Johnson',
-    email: 'emily.johnson@healthcare.com',
-    phone: '(123) 456-7890',
-    specialty: 'Cardiologist',
-  });
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
-  const [password, setPassword] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
+export default function AccountSettings() {
+  const [profile, setProfile] = useState({ name: "", email: "", phone: "", role: "patient", notifications: { email: true, sms: false } });
+  const [doctorProfile, setDoctorProfile] = useState(null);
+  const [password, setPassword] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
-  const [notifications, setNotifications] = useState({
-    emailNotifications: true,
-    smsNotifications: false,
-    pushNotifications: true,
-  });
+  useEffect(() => {
+    fetch("/api/v1/account").then(async (response) => {
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not load account settings.");
+      const user = data.data.user;
+      setProfile({ name: user.name || "", email: user.email || "", phone: user.phone || "", role: user.role, notifications: user.notificationPreferences || { email: true, sms: false } });
+      setDoctorProfile(data.data.doctorProfile || null);
+    }).catch((err) => setError(err.message)).finally(() => setLoading(false));
+  }, []);
 
-  const handleProfileChange = (e) => {
-    setProfile({ ...profile, [e.target.name]: e.target.value });
+  const saveProfile = async (event) => {
+    event.preventDefault(); setBusy(true); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/v1/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: profile.name, phone: profile.phone, notifications: profile.notifications }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not save profile.");
+      setMessage("Profile settings saved.");
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
   };
 
-  const handlePasswordChange = (e) => {
-    setPassword({ ...password, [e.target.name]: e.target.value });
+  const changePassword = async (event) => {
+    event.preventDefault(); setBusy(true); setError(""); setMessage("");
+    if (password.newPassword !== password.confirmPassword) { setError("New passwords do not match."); setBusy(false); return; }
+    try {
+      const response = await fetch("/api/v1/auth/change-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPassword: password.currentPassword, newPassword: password.newPassword }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not change password.");
+      setPassword({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setMessage("Password changed. Other signed-in sessions have been closed.");
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
   };
 
-  const handleNotificationChange = (e) => {
-    setNotifications({ ...notifications, [e.target.name]: e.target.checked });
-  };
-
-  const handleProfileSubmit = (e) => {
-    e.preventDefault();
-    // Handle profile update logic here
-    console.log('Profile updated:', profile);
-  };
-
-  const handlePasswordSubmit = (e) => {
-    e.preventDefault();
-    // Handle password update logic here
-    if (password.newPassword === password.confirmPassword) {
-      console.log('Password updated:', password.newPassword);
-    } else {
-      console.log('Passwords do not match');
-    }
-  };
-
-  return (
-    <div>
-      <div className='grid grid-cols-1 bg-cover bg-left' style={{ backgroundImage: "url('/pageheader.jpg')" }}>
-        <div className='flex justify-center items-center py-16 md:py-24'>
-            <div className=''>
-            <h1 className='text-3xl md:text-5xl font-bold py-4 md:py-6 text-blue-600'>From Our Setting</h1>
-            <div className='text-center flex justify-center items-center'>
-            <p className='text-blue-600 text-center text-lg font-semibold'>Home&nbsp; - &nbsp;</p>
-            <Link href='/' className='text-lg font-semibold'>Setting</Link>
-            </div>
-            </div>
-        </div>
-    </div>
-    <div className="container mx-auto p-6">
-      <h1 className="text-3xl font-bold mb-6">Settings</h1>
-
-      {/* Profile Update Section */}
-      <div className="mb-8">
-        <h2 className="text-2xl font-semibold mb-4">Update Profile</h2>
-        <form onSubmit={handleProfileSubmit}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium">Name</label>
-              <input
-                type="text"
-                name="name"
-                value={profile.name}
-                onChange={handleProfileChange}
-                className="mt-1 block w-full border rounded p-2"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium">Email</label>
-              <input
-                type="email"
-                name="email"
-                value={profile.email}
-                onChange={handleProfileChange}
-                className="mt-1 block w-full border rounded p-2"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium">Phone</label>
-              <input
-                type="text"
-                name="phone"
-                value={profile.phone}
-                onChange={handleProfileChange}
-                className="mt-1 block w-full border rounded p-2"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium">Specialty</label>
-              <input
-                type="text"
-                name="specialty"
-                value={profile.specialty}
-                onChange={handleProfileChange}
-                className="mt-1 block w-full border rounded p-2"
-              />
-            </div>
-          </div>
-          <button type="submit" className="mt-4 bg-blue-500 text-white px-4 py-2 rounded">
-            Update Profile
-          </button>
-        </form>
-      </div>
-
-      {/* Password Update Section */}
-      <div className="mb-8">
-        <h2 className="text-2xl font-semibold mb-4">Change Password</h2>
-        <form onSubmit={handlePasswordSubmit}>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div>
-              <label className="block text-sm font-medium">Current Password</label>
-              <input
-                type="password"
-                name="currentPassword"
-                value={password.currentPassword}
-                onChange={handlePasswordChange}
-                className="mt-1 block w-full border rounded p-2"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium">New Password</label>
-              <input
-                type="password"
-                name="newPassword"
-                value={password.newPassword}
-                onChange={handlePasswordChange}
-                className="mt-1 block w-full border rounded p-2"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium">Confirm New Password</label>
-              <input
-                type="password"
-                name="confirmPassword"
-                value={password.confirmPassword}
-                onChange={handlePasswordChange}
-                className="mt-1 block w-full border rounded p-2"
-              />
-            </div>
-          </div>
-          <button type="submit" className="mt-4 bg-blue-500 text-white px-4 py-2 rounded">
-            Change Password
-          </button>
-        </form>
-      </div>
-
-      {/* Notification Preferences Section */}
-      <div>
-        <h2 className="text-2xl font-semibold mb-4">Notification Preferences</h2>
-        <form>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div>
-              <label className="inline-flex items-center">
-                <input
-                  type="checkbox"
-                  name="emailNotifications"
-                  checked={notifications.emailNotifications}
-                  onChange={handleNotificationChange}
-                  className="form-checkbox h-5 w-5 text-blue-600"
-                />
-                <span className="ml-2 text-sm">Email Notifications</span>
-              </label>
-            </div>
-            <div>
-              <label className="inline-flex items-center">
-                <input
-                  type="checkbox"
-                  name="smsNotifications"
-                  checked={notifications.smsNotifications}
-                  onChange={handleNotificationChange}
-                  className="form-checkbox h-5 w-5 text-blue-600"
-                />
-                <span className="ml-2 text-sm">SMS Notifications</span>
-              </label>
-            </div>
-            <div>
-              <label className="inline-flex items-center">
-                <input
-                  type="checkbox"
-                  name="pushNotifications"
-                  checked={notifications.pushNotifications}
-                  onChange={handleNotificationChange}
-                  className="form-checkbox h-5 w-5 text-blue-600"
-                />
-                <span className="ml-2 text-sm">Push Notifications</span>
-              </label>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
-    </div>
-  );
-};
-
-export default Page; // Ensure you export the renamed component
+  return <main className="container mx-auto max-w-4xl px-4 py-12"><p className="text-sm font-semibold uppercase tracking-widest text-primary">Account</p><h1 className="mt-2 text-3xl font-bold">Settings</h1><p className="mt-2 text-muted-foreground">Manage your sign-in details and notification preferences.</p>{loading ? <p className="py-10 text-muted-foreground">Loading settings…</p> : <div className="mt-8 space-y-6">{error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-destructive">{error}</p>}{message && <p role="status" className="rounded-xl border border-green-600/20 bg-green-600/5 p-4 text-green-700">{message}</p>}<form onSubmit={saveProfile} className="space-y-4 rounded-2xl border bg-card p-6"><h2 className="text-xl font-bold">Profile</h2><div className="grid gap-4 sm:grid-cols-2"><label className="space-y-2 text-sm font-medium">Full name<input required minLength={2} maxLength={100} value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} className="w-full rounded-xl border bg-background px-3 py-3" /></label><label className="space-y-2 text-sm font-medium">Email<input disabled value={profile.email} className="w-full rounded-xl border bg-muted px-3 py-3 text-muted-foreground" /><span className="block text-xs font-normal text-muted-foreground">Email changes require verification and are not available yet.</span></label><label className="space-y-2 text-sm font-medium">Phone<input type="tel" maxLength={30} value={profile.phone} onChange={(event) => setProfile({ ...profile, phone: event.target.value })} className="w-full rounded-xl border bg-background px-3 py-3" /></label>{doctorProfile && <div className="space-y-2 text-sm font-medium">Approved specialty<div className="rounded-xl border bg-muted px-3 py-3 text-muted-foreground">{doctorProfile.specialization} · {doctorProfile.isApproved}</div></div>}</div><div className="space-y-3"><h3 className="font-semibold">Notification preferences</h3><label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={profile.notifications.email} onChange={(event) => setProfile({ ...profile, notifications: { ...profile.notifications, email: event.target.checked } })} />Email notifications</label><label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={profile.notifications.sms} onChange={(event) => setProfile({ ...profile, notifications: { ...profile.notifications, sms: event.target.checked } })} />SMS notifications</label><p className="text-xs text-muted-foreground">Preferences are saved now; delivery providers still need to be configured.</p></div><Button disabled={busy} className="rounded-xl">{busy ? "Saving…" : "Save profile"}</Button></form><form onSubmit={changePassword} className="space-y-4 rounded-2xl border bg-card p-6"><h2 className="text-xl font-bold">Change password</h2><div className="grid gap-4 sm:grid-cols-3">{[["currentPassword", "Current password"], ["newPassword", "New password"], ["confirmPassword", "Confirm new password"]].map(([key, label]) => <label key={key} className="space-y-2 text-sm font-medium">{label}<input type="password" required minLength={key === "currentPassword" ? 1 : 12} autoComplete={key === "currentPassword" ? "current-password" : "new-password"} value={password[key]} onChange={(event) => setPassword({ ...password, [key]: event.target.value })} className="w-full rounded-xl border bg-background px-3 py-3" /></label>)}</div><p className="text-xs text-muted-foreground">Use at least 12 characters. Changing your password ends your other sessions.</p><Button disabled={busy} variant="outline" className="rounded-xl">Change password</Button></form><p className="text-sm text-muted-foreground">Need account recovery? <Link href="/forgot-password" className="text-primary underline">Request a reset email</Link></p></div>}</main>;
+}

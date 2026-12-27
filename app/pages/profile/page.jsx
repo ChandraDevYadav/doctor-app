@@ -117,7 +117,7 @@ const ProfilePage = () => {
                       </div>
                       <div className="flex gap-1">{renderStars(review.rating)}</div>
                     </div>
-                    <p className="text-muted-foreground leading-relaxed italic">"{review.comment}"</p>
+                    <p className="text-muted-foreground leading-relaxed italic">&ldquo;{review.comment}&rdquo;</p>
                   </motion.div>
                 ))}
               </div>

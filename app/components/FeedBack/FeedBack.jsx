@@ -1,120 +1,53 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { ChevronsRight, MessageSquareText } from "lucide-react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { ArrowUpRight, MessageSquareText, Newspaper, Sparkles } from "lucide-react";
 import { getFeedbackStories } from "../../services/contentService";
 
-const fallbackFeedbacks = [
-  {
-    _id: "1",
-    edited: "By Admin March 24, 2024",
-    title: "Globa Empoer Extenve Chanels Extensve Creat Method",
-    description: "Complete actuaze centi centrcing colora and sharin without anstaled anding bases aweme medicalplus Template.",
-    commentsCount: 12,
-    image: "/f1.jpg",
-    link: "#",
-  },
-  {
-    _id: "2",
-    edited: "By Smith March 24, 2024",
-    title: "Globa Empoer Extenve Chanels Extensve Creat Method",
-    description: "Complete actuaze centi centrcing colora and sharin without anstaled anding bases aweme medicalplus Template.",
-    commentsCount: 12,
-    image: "/f2.jpg",
-    link: "#",
-  },
-  {
-    _id: "3",
-    edited: "By Johnson March 24, 2024",
-    title: "Child health specialist focusing on pediatrics",
-    description: "Complete actuaze centi centrcing colora and sharin without anstaled anding bases aweme medicalplus Template.",
-    commentsCount: 5,
-    image: "/f3.jpg",
-    link: "#",
-  },
-];
-
-const FeedbackPage = () => {
+export default function FeedbackPage() {
   const [stories, setStories] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchStories = async () => {
-      try {
-        const data = await getFeedbackStories();
-        if (data && data.length > 0) {
-          setStories(data);
-        } else {
-          setStories(fallbackFeedbacks);
-        }
-      } catch (err) {
-        setStories(fallbackFeedbacks);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchStories();
+    getFeedbackStories()
+      .then((data) => setStories(data || []))
+      .catch(() => setStories([]))
+      .finally(() => setLoading(false));
   }, []);
 
-  return (
-    <div className="pb-20 px-4 md:px-16 lg:px-48 pt-16 md:mt-0 bg-[#f5f9ff]">
-      <p className="text-2xl md:text-3xl text-center">News Feed</p>
-      <h1 className="text-3xl md:text-5xl font-semibold text-center mt-3 mb-12">
-        Be The First To New Stories
-      </h1>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-        {loading
-          ? Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="rounded-2xl bg-white shadow-md overflow-hidden animate-pulse h-[450px]">
-                <div className="w-full h-[220px] bg-gray-200" />
-                <div className="p-6 space-y-4">
-                  <div className="h-4 bg-gray-200 rounded w-1/3" />
-                  <div className="h-6 bg-gray-200 rounded w-5/6" />
-                  <div className="h-16 bg-gray-200 rounded w-full" />
-                </div>
-              </div>
-            ))
-          : stories.map((feedback) => (
-              <div
-                key={feedback._id}
-                className="rounded-2xl shadow-lg bg-white overflow-hidden flex flex-col justify-between border border-gray-100 hover:shadow-xl transition-all"
-              >
-                <div>
-                  <div className="w-full h-[220px] overflow-hidden relative">
-                    <Image
-                      src={feedback.image || "/f1.jpg"}
-                      alt={feedback.title}
-                      width={400}
-                      height={300}
-                      className="w-full h-full object-cover transition-transform duration-500 ease-out hover:scale-110"
-                    />
-                  </div>
-
-                  <div className="p-6">
-                    <h1 className="text-xs font-semibold text-[#0071ef] uppercase tracking-wider">{feedback.edited}</h1>
-                    <h1 className="text-xl font-bold text-gray-900 py-3 line-clamp-2 hover:text-[#0071ef] transition-colors cursor-pointer">{feedback.title}</h1>
-                    <p className="text-sm text-gray-600 mb-6 line-clamp-3 leading-relaxed">{feedback.description}</p>
-                  </div>
-                </div>
-
-                <div className="flex justify-between items-center px-6 py-4 border-t border-gray-100 bg-gray-50/50">
-                  <Link href={feedback.link || "#"} className="text-[#0071ef] font-semibold text-sm flex items-center gap-1 hover:underline">
-                    Read More <ChevronsRight className="w-4 h-4" />
-                  </Link>
-                  <div className="flex items-center gap-2 text-gray-500 text-sm font-medium">
-                    <MessageSquareText className="w-4 h-4 text-gray-400" />
-                    <span>{feedback.commentsCount}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
+  return <section className="relative overflow-hidden px-4 py-20 sm:px-6 sm:py-24 lg:py-28">
+    <div className="container mx-auto max-w-7xl">
+      <div className="mb-12 flex flex-col justify-between gap-6 md:mb-14 md:flex-row md:items-end">
+        <div className="max-w-2xl">
+          <p className="section-kicker"><Newspaper className="h-3.5 w-3.5" /> Notes from the clinic</p>
+          <h2 className="section-heading mt-5">Stories, updates, <span className="text-gradient">and care tips</span></h2>
+          <p className="section-copy mt-4">A closer look at what is happening across the clinic and the ways we care for our community.</p>
+        </div>
+        <Link href="/blog" className="inline-flex w-fit items-center gap-2 rounded-full border border-primary/20 bg-background/70 px-5 py-3 text-sm font-bold text-primary shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/10">Visit the blog <ArrowUpRight className="h-4 w-4" /></Link>
       </div>
-    </div>
-  );
-};
 
-export default FeedbackPage;
+      {loading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 3 }).map((_, index) => <div key={index} className="h-[410px] animate-pulse rounded-[1.75rem] border border-border/50 bg-card/60" />)}</div> : stories.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {stories.map((story, index) => <motion.article key={story._id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .15 }} transition={{ duration: .45, delay: index * .07 }} whileHover={{ y: -5 }} className="surface-card group flex overflow-hidden">
+          <div className="flex w-full flex-col">
+            <div className="image-shine relative aspect-[1.65] overflow-hidden bg-primary/5">
+              <Image src={story.image || "/f1.jpg"} alt={story.title || "Clinic story"} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition duration-700 group-hover:scale-[1.05]" />
+              <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-slate-950/35 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-lg"><Sparkles className="h-3 w-3" /> Clinic journal</span>
+            </div>
+            <div className="flex flex-1 flex-col p-6 sm:p-7">
+              <p className="text-[11px] font-bold uppercase tracking-[.16em] text-primary">{story.edited || "Swasthya update"}</p>
+              <h3 className="mt-3 line-clamp-2 text-xl font-bold leading-snug tracking-tight transition-colors group-hover:text-primary">{story.title}</h3>
+              <p className="mt-3 line-clamp-3 flex-1 text-sm leading-6 text-muted-foreground">{story.description}</p>
+              <div className="mt-6 flex items-center justify-between border-t border-border/60 pt-4">
+                <Link href={story.link || "/blog"} className="inline-flex items-center gap-2 text-sm font-bold text-primary transition-all hover:gap-3">Read the story <ArrowUpRight className="h-4 w-4" /></Link>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><MessageSquareText className="h-3.5 w-3.5" />{story.commentsCount || 0}</span>
+              </div>
+            </div>
+          </div>
+        </motion.article>)}
+      </div> : <div className="surface-card mx-auto max-w-2xl p-8 text-center"><h3 className="text-lg font-bold">Clinic stories are on the way</h3><p className="mt-2 text-sm text-muted-foreground">Check back for health news and updates from the care team.</p></div>}
+    </div>
+  </section>;
+}

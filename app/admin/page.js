@@ -7,9 +7,7 @@ import {
   UserRoundCheck, 
   CalendarCheck, 
   DollarSign,
-  TrendingUp,
-  ArrowUpRight,
-  ArrowDownRight
+  TrendingUp
 } from "lucide-react";
 import { 
   AreaChart, 
@@ -31,45 +29,39 @@ const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444"];
 export default function AdminDashboard() {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [revenueMonths, setRevenueMonths] = useState(6);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchAnalytics = async () => {
       try {
-        const token = localStorage.getItem("token");
-        if (!token) {
-          window.location.href = "/login";
-          return;
-        }
-        const res = await fetch(`${API_BASE_URL}/api/v1/admin/analytics`, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+        const res = await fetch(`${API_BASE_URL}/api/v1/admin/analytics?months=${revenueMonths}`, {
+          credentials: "same-origin"
         });
         if (res.status === 401 || res.status === 403) {
-          localStorage.removeItem("token");
-          window.location.href = "/login";
+          window.location.href = "/admin/login";
           return;
         }
         const data = await res.json();
         if (data.status === "success") {
           setAnalytics(data.data);
-        }
+        } else setError(data.message || "Could not load clinic analytics.");
       } catch (err) {
-        console.error(err);
+        setError(err.message || "Could not load clinic analytics.");
       } finally {
         setLoading(false);
       }
     };
     fetchAnalytics();
-  }, []);
+  }, [revenueMonths]);
 
   if (loading) return <div className="flex items-center justify-center h-screen">Loading Analytics...</div>;
 
   const stats = [
-    { label: "Total Users", value: analytics?.totalUsers, icon: Users, color: "text-blue-500", bg: "bg-blue-500/10", trend: "+12%" },
-    { label: "Doctors", value: analytics?.totalDoctors, icon: UserRoundCheck, color: "text-green-500", bg: "bg-green-500/10", trend: "+5%" },
-    { label: "Appointments", value: analytics?.totalAppointments, icon: CalendarCheck, color: "text-amber-500", bg: "bg-amber-500/10", trend: "+18%" },
-    { label: "Revenue", value: `$${analytics?.totalRevenue}`, icon: DollarSign, color: "text-rose-500", bg: "bg-rose-500/10", trend: "+25%" },
+    { label: "Total Users", value: analytics?.totalUsers ?? 0, icon: Users, color: "text-blue-500", bg: "bg-blue-500/10" },
+    { label: "Approved Doctors", value: analytics?.totalDoctors ?? 0, icon: UserRoundCheck, color: "text-green-500", bg: "bg-green-500/10" },
+    { label: "Appointments", value: analytics?.totalAppointments ?? 0, icon: CalendarCheck, color: "text-amber-500", bg: "bg-amber-500/10" },
+    { label: `Revenue (last ${revenueMonths} months)`, value: `NPR ${analytics?.totalRevenue ?? 0}`, icon: DollarSign, color: "text-rose-500", bg: "bg-rose-500/10" },
   ];
 
   const pieData = analytics?.appointmentsByStatus.map((item) => ({
@@ -82,8 +74,10 @@ export default function AdminDashboard() {
       <div className="space-y-8">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Dashboard Overview</h1>
-          <p className="text-muted-foreground">Monitor your platform's performance and growth.</p>
+          <p className="text-muted-foreground">Monitor your platform&apos;s performance and growth.</p>
         </div>
+
+        {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -98,10 +92,6 @@ export default function AdminDashboard() {
               <div className="flex justify-between items-start">
                 <div className={`p-3 rounded-xl ${stat.bg} ${stat.color}`}>
                   <stat.icon className="w-6 h-6" />
-                </div>
-                <div className="flex items-center gap-1 text-green-500 text-xs font-bold bg-green-500/10 px-2 py-1 rounded-full">
-                  <ArrowUpRight className="w-3 h-3" />
-                  {stat.trend}
                 </div>
               </div>
               <div className="mt-4">
@@ -118,9 +108,9 @@ export default function AdminDashboard() {
           <div className="lg:col-span-2 bg-card p-6 rounded-2xl border shadow-sm">
             <div className="flex items-center justify-between mb-8">
               <h3 className="font-bold text-lg">Revenue Growth</h3>
-              <select className="bg-muted border-none rounded-lg text-xs font-medium py-2 px-3 outline-none">
-                <option>Last 6 Months</option>
-                <option>Last Year</option>
+              <select aria-label="Revenue chart period" value={revenueMonths} onChange={(event) => setRevenueMonths(Number(event.target.value))} className="bg-muted border-none rounded-lg text-xs font-medium py-2 px-3 outline-none">
+                <option value={6}>Last 6 Months</option>
+                <option value={12}>Last Year</option>
               </select>
             </div>
             <div className="h-[300px]">
@@ -140,7 +130,8 @@ export default function AdminDashboard() {
                     tick={{fill: "#94a3b8", fontSize: 12}}
                     tickFormatter={(val) => {
                       const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-                      return months[val - 1];
+                      const month = Number(String(val).slice(5, 7));
+                      return `${months[month - 1] || ""} '${String(val).slice(2, 4)}`;
                     }}
                   />
                   <YAxis axisLine={false} tickLine={false} tick={{fill: "#94a3b8", fontSize: 12}} />

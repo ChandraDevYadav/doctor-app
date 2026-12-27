@@ -3,7 +3,6 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Header from "@/components/Header";
-import MobileNavbar from "./Navbar/MobileNavbar";
 import Footer from "./Footer/Footer";
 import { Loader2 } from "lucide-react";
 
@@ -13,41 +12,36 @@ export default function ClientLayout({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(null);
   
   // Define routes that require authentication
-  const protectedRoutes = ["/pages/profile", "/"];
+  const protectedRoutes = ["/pages/profile", "/profile", "/pages/setting"];
   
   // Admin routes (except login/register) require both auth and admin role
   const isAdminRoute = pathname?.startsWith("/admin") && !pathname?.includes("/login") && !pathname?.includes("/register");
-  const isProtectedRoute = protectedRoutes.includes(pathname) || isAdminRoute;
+  const isDoctorRoute = pathname?.startsWith("/doctor") && pathname !== "/doctor/register";
+  const isAssistantRoute = pathname === "/assistant";
+  const isProtectedRoute = protectedRoutes.includes(pathname) || isAdminRoute || isDoctorRoute || isAssistantRoute;
 
-  const isAdminOrLogin = pathname?.startsWith("/admin") || pathname?.startsWith("/login") || pathname?.startsWith("/register");
+  const isAdminOrLogin = pathname?.startsWith("/admin") || pathname?.startsWith("/login") || pathname?.startsWith("/register") || pathname === "/doctor/register";
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    const userStr = localStorage.getItem("user");
-    
     if (isProtectedRoute) {
-      if (!token || !userStr) {
-        setIsAuthenticated(false);
-        router.push("/login");
-        return;
-      }
-      
-      try {
-        const user = JSON.parse(userStr);
-        if (isAdminRoute && user.role !== "admin") {
+      fetch("/api/v1/auth/me", { credentials: "same-origin" })
+        .then((response) => response.ok ? response.json() : Promise.reject())
+        .then(({ data }) => {
+          if ((isAdminRoute && data?.user?.role !== "admin") || (isDoctorRoute && data?.user?.role !== "doctor") || (isAssistantRoute && data?.user?.role !== "patient")) {
+            setIsAuthenticated(false);
+            router.replace(isAdminRoute ? "/admin/login" : "/login");
+            return;
+          }
+          setIsAuthenticated(true);
+        })
+        .catch(() => {
           setIsAuthenticated(false);
-          router.push("/"); // Redirect non-admins away from admin routes
-          return;
-        }
-        setIsAuthenticated(true);
-      } catch (err) {
-        setIsAuthenticated(false);
-        router.push("/login");
-      }
+          router.replace(isAdminRoute ? "/admin/login" : "/login");
+        });
     } else {
       setIsAuthenticated(true);
     }
-  }, [pathname, isProtectedRoute, isAdminRoute, router]);
+  }, [pathname, isProtectedRoute, isAdminRoute, isDoctorRoute, isAssistantRoute, router]);
 
   if (isProtectedRoute && isAuthenticated === null) {
     return (
@@ -58,17 +52,12 @@ export default function ClientLayout({ children }) {
     );
   }
 
-  if (isProtectedRoute && isAuthenticated === false) {
-    return null; // Prevents flashing content while redirecting
-  }
+  if (isProtectedRoute && isAuthenticated === false) return null;
 
   return (
     <>
       {!isAdminOrLogin && <Header />}
-      {!isAdminOrLogin && <MobileNavbar />}
-      <main className="flex-1">
-        {children}
-      </main>
+      <main className="flex-1">{children}</main>
       {!isAdminOrLogin && <Footer />}
     </>
   );

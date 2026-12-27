@@ -36,15 +36,12 @@ export default function Login() {
       }
 
       if (data.status === "success") {
-        // Save token and user info
-        localStorage.setItem("token", data.accessToken);
-        localStorage.setItem("user", JSON.stringify(data.data.user));
-
-        // Redirect based on role
         if (data.data.user.role === "admin") {
-          router.push("/admin");
+          router.replace("/admin");
+        } else if (data.data.user.role === "doctor") {
+          router.replace("/doctor");
         } else {
-          router.push("/pages/profile");
+          router.replace("/profile");
         }
       }
     } catch (err) {
@@ -122,11 +119,12 @@ export default function Login() {
           </Button>
           
           <p className="text-center text-sm text-muted-foreground mt-6">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link href="/register" className="text-primary hover:underline font-medium">
               Register
             </Link>
           </p>
+          <p className="text-center text-sm text-muted-foreground">Are you a clinician? <Link href="/doctor/register" className="text-primary hover:underline font-medium">Apply to join</Link></p>
         </form>
       </motion.div>
     </div>

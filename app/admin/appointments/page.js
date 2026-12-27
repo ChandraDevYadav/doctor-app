@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import AdminLayout from "../../components/Admin/AdminLayout";
 import { 
   Calendar, 
@@ -9,8 +9,6 @@ import {
   Stethoscope, 
   ChevronLeft, 
   ChevronRight,
-  Search,
-  Filter
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
@@ -22,20 +20,18 @@ export default function AdminAppointments() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [statusFilter, setStatusFilter] = useState("");
+  const [error, setError] = useState("");
+  const [updatingId, setUpdatingId] = useState("");
+  const [expandedId, setExpandedId] = useState("");
 
-  const fetchAppointments = async () => {
+  const fetchAppointments = useCallback(async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        window.location.href = "/login";
-        return;
-      }
       const res = await fetch(`${API_BASE_URL}/api/v1/admin/appointments?page=${page}&status=${statusFilter}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: "same-origin"
       });
       if (res.status === 401 || res.status === 403) {
-        window.location.href = "/login";
+        window.location.href = "/admin/login";
         return;
       }
       const data = await res.json();
@@ -48,28 +44,30 @@ export default function AdminAppointments() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, statusFilter]);
 
   useEffect(() => {
     fetchAppointments();
-  }, [page, statusFilter]);
+  }, [fetchAppointments]);
 
   const handleUpdateStatus = async (id, status) => {
+    setUpdatingId(id);
+    setError("");
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`${API_BASE_URL}/api/v1/admin/appointments/${id}/status`, {
+      const res = await fetch(`${API_BASE_URL}/api/v1/admin/appointments`, {
         method: "PATCH",
         headers: { 
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+          "Content-Type": "application/json"
         },
-        body: JSON.stringify({ status })
+        body: JSON.stringify({ id, status })
       });
-      if (res.ok) {
-        fetchAppointments(); // Refresh list
-      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Could not update the appointment.");
+      await fetchAppointments();
     } catch (err) {
-      console.error(err);
+      setError(err.message || "Could not update the appointment.");
+    } finally {
+      setUpdatingId("");
     }
   };
 
@@ -96,6 +94,8 @@ export default function AdminAppointments() {
           </div>
         </div>
 
+        {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
+
         <div className="grid grid-cols-1 gap-4">
           <AnimatePresence mode="popLayout">
             {appointments.map((apt, i) => (
@@ -114,7 +114,7 @@ export default function AdminAppointments() {
                       <div className="w-8 h-8 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center">
                         <User className="w-4 h-4" />
                       </div>
-                      <span className="font-bold text-sm">{apt.patientId?.name}</span>
+                      <span className="font-bold text-sm">{apt.patientId?.name || "Patient account unavailable"}</span>
                     </div>
                   </div>
 
@@ -125,7 +125,7 @@ export default function AdminAppointments() {
                       <div className="w-8 h-8 rounded-full bg-green-500/10 text-green-500 flex items-center justify-center">
                         <Stethoscope className="w-4 h-4" />
                       </div>
-                      <span className="font-bold text-sm">{apt.doctorId?.userId?.name}</span>
+                      <span className="font-bold text-sm">{apt.doctorId?.userId?.name || "Doctor unavailable"}</span>
                     </div>
                   </div>
 
@@ -160,23 +160,22 @@ export default function AdminAppointments() {
                   <div className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest ${
                     apt.paymentStatus === "paid" ? "bg-blue-500/10 text-blue-600" : "bg-muted text-muted-foreground"
                   }`}>
-                    {apt.paymentStatus}
+                        {apt.paymentStatus || "Payment not configured"}
                   </div>
                   
                   {apt.status === "pending" && (
                     <div className="flex gap-2">
-                      <Button size="sm" onClick={() => handleUpdateStatus(apt._id, "confirmed")} className="h-8 bg-green-500 hover:bg-green-600 text-white rounded-lg">
+                      <Button size="sm" disabled={updatingId === apt._id} onClick={() => handleUpdateStatus(apt._id, "confirmed")} className="h-8 bg-green-500 hover:bg-green-600 text-white rounded-lg">
                         Accept
                       </Button>
-                      <Button size="sm" variant="outline" onClick={() => handleUpdateStatus(apt._id, "cancelled")} className="h-8 border-red-500 text-red-600 hover:bg-red-500 hover:text-white rounded-lg">
+                      <Button size="sm" variant="outline" disabled={updatingId === apt._id} onClick={() => handleUpdateStatus(apt._id, "cancelled")} className="h-8 border-red-500 text-red-600 hover:bg-red-500 hover:text-white rounded-lg">
                         Cancel
                       </Button>
                     </div>
                   )}
-                  {apt.status !== "pending" && (
-                    <Button variant="ghost" size="sm" className="font-bold text-xs">View Details</Button>
-                  )}
+                  <Button variant="ghost" size="sm" aria-expanded={expandedId === apt._id} onClick={() => setExpandedId((current) => current === apt._id ? "" : apt._id)} className="font-bold text-xs">{expandedId === apt._id ? "Hide Details" : "View Details"}</Button>
                 </div>
+                {expandedId === apt._id && <div className="w-full border-t pt-4 text-sm md:basis-full"><p className="font-semibold">Appointment details</p><p className="mt-2 text-muted-foreground">Fee: NPR {apt.fees ?? 0}</p><p className="mt-1 text-muted-foreground">Patient note: {apt.notes || "No note supplied."}</p><p className="mt-1 text-muted-foreground">Created: {apt.createdAt ? new Date(apt.createdAt).toLocaleString() : "Unavailable"}</p></div>}
               </motion.div>
             ))}
           </AnimatePresence>
@@ -196,7 +195,7 @@ export default function AdminAppointments() {
             </Button>
             <Button 
               variant="outline" 
-              disabled={page * 10 >= total}
+              disabled={page * 20 >= total}
               onClick={() => setPage(page + 1)}
               className="rounded-xl px-6 h-10"
             >

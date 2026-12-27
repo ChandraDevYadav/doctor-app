@@ -1,0 +1,47 @@
+
+> doctor-app@0.1.0 dev
+> next dev -p 3001
+
+  ▲ Next.js 14.2.14
+  - Local:        http://localhost:3001
+  - Environments: .env
+
+ ✓ Starting...
+ ✓ Ready in 2.4s
+ ○ Compiling / ...
+ ✓ Compiled / in 7.4s (1745 modules)
+ GET / 200 in 8121ms
+ ✓ Compiled in 868ms (861 modules)
+ GET / 200 in 116ms
+ ○ Compiling /api/v1/health ...
+ ✓ Compiled /api/v1/health in 3.9s (891 modules)
+ GET /api/v1/health 200 in 5402ms
+ GET / 200 in 218ms
+ ✓ Compiled in 1197ms (862 modules)
+ ✓ Compiled in 403ms (862 modules)
+ ✓ Compiled / in 459ms (885 modules)
+ GET / 200 in 946ms
+ ○ Compiling /api/v1/content/[collection] ...
+ ✓ Compiled /api/v1/content/[collection] in 587ms (916 modules)
+ ✓ Compiled (977 modules)
+ GET /api/v1/auth/me 401 in 2610ms
+ GET /favicon.ico 200 in 2834ms
+ ○ Compiling /api/v1/patients/doctors ...
+ ✓ Compiled /api/v1/patients/doctors in 600ms (979 modules)
+ GET /api/v1/patients/doctors 200 in 1309ms
+ GET /api/v1/content/specializations 200 in 4299ms
+ GET /api/v1/content/services 200 in 4328ms
+ GET /api/v1/content/specializations 200 in 390ms
+ GET /api/v1/content/stats 200 in 4404ms
+ GET /api/v1/content/departments 200 in 321ms
+ GET /api/v1/content/services 200 in 376ms
+ GET /api/v1/content/feedback-stories 200 in 2168ms
+ GET /api/v1/content/departments 200 in 4829ms
+ GET /api/v1/content/stats 200 in 459ms
+ GET /api/v1/content/feedback-stories 200 in 389ms
+ GET /api/v1/auth/me 401 in 238ms
+ GET /api/v1/patients/doctors 200 in 326ms
+ GET /api/v1/patients/doctors 200 in 221ms
+ GET /api/v1/auth/me 401 in 168ms
+ GET /api/v1/patients/doctors 200 in 253ms
+ GET /api/v1/auth/me 401 in 51ms

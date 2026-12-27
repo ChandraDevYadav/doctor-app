@@ -1,0 +1,12 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import AdminLayout from "../../components/Admin/AdminLayout";
+
+export default function ContactInboxPage() {
+  const [messages, setMessages] = useState([]); const [error, setError] = useState(""); const [loading, setLoading] = useState(true);
+  const load = async () => { setLoading(true); try { const response = await fetch("/api/v1/admin/contacts?page=1"); const data = await response.json(); if (!response.ok) throw new Error(data.message || "Could not load messages."); setMessages(data.data.messages || []); } catch (issue) { setError(issue.message); } finally { setLoading(false); } };
+  useEffect(() => { load(); }, []);
+  const update = async (item, status) => { const response = await fetch("/api/v1/admin/contacts", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item._id, status }) }); const data = await response.json(); if (!response.ok) { setError(data.message || "Could not update message."); return; } await load(); };
+  return <AdminLayout><div className="space-y-6"><header><h1 className="text-3xl font-bold">Contact inbox</h1><p className="mt-1 text-muted-foreground">Review messages submitted through the clinic website.</p></header>{error && <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm text-destructive">{error}</p>}<section className="divide-y rounded-2xl border bg-card">{loading ? <p className="p-5">Loading messages…</p> : messages.length ? messages.map((item) => <article key={item._id} className="space-y-3 p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">{item.subject || "Website enquiry"}</h2><p className="text-sm text-muted-foreground">{item.name} · {item.email} · {new Date(item.createdAt).toLocaleString()}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs capitalize">{item.status || "new"}</span></div><p className="whitespace-pre-wrap text-sm leading-6">{item.message}</p><div className="flex gap-2"><button onClick={() => update(item, "read")} className="rounded-lg border px-3 py-1.5 text-sm">Mark read</button><button onClick={() => update(item, "resolved")} className="rounded-lg border px-3 py-1.5 text-sm">Resolve</button></div></article>) : <p className="p-5 text-muted-foreground">No contact messages yet.</p>}</section></div></AdminLayout>;
+}

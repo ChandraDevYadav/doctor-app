@@ -40,11 +40,7 @@ export default function AdminLogin() {
             throw new Error("Access denied. You are not an admin.");
         }
 
-        // Save token and user info
-        localStorage.setItem("token", data.accessToken);
-        localStorage.setItem("user", JSON.stringify(data.data.user));
-
-        router.push("/admin");
+        router.replace("/admin");
       }
     } catch (err) {
       setError(err.message);

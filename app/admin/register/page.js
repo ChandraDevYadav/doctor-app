@@ -17,19 +17,21 @@ export default function AdminRegister() {
     email: "",
     password: "",
     confirmPassword: "",
-    petName: "",
+    clinicName: "",
+    setupKey: "",
     profileImage: ""
   });
   const [imagePreview, setImagePreview] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [consent, setConsent] = useState(false);
   const router = useRouter();
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setError("Image size should be less than 5MB");
+      if (file.size > 500 * 1024) {
+        setError("Profile image must be smaller than 500KB");
         return;
       }
       const reader = new FileReader();
@@ -46,8 +48,8 @@ export default function AdminRegister() {
     setLoading(true);
     setError("");
 
-    if (formData.password.length < 8) {
-      setError("Password must be at least 8 characters long");
+    if (formData.password.length < 12) {
+      setError("Password must be at least 12 characters long");
       setLoading(false);
       return;
     }
@@ -58,20 +60,19 @@ export default function AdminRegister() {
     }
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/auth/register`, {
+      const res = await fetch(`${API_BASE_URL}/api/v1/auth/bootstrap-admin`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           name: formData.name,
-          username: formData.username,
           email: formData.email,
           password: formData.password,
-          petName: formData.petName,
-          role: "admin",
-          adminSecret: "swasthya-secure-2026",
-          ...(formData.profileImage && { profileImage: formData.profileImage })
+          setupKey: formData.setupKey,
+          clinicName: formData.clinicName,
+          consent,
+          ...(formData.profileImage && { profileImage: formData.profileImage }),
         }),
       });
 
@@ -82,8 +83,7 @@ export default function AdminRegister() {
       }
 
       if (data.status === "success" || data.token) {
-        // Registration successful
-        router.push("/admin/login?registered=true");
+        router.replace("/admin");
       }
     } catch (err) {
       setError(err.message);
@@ -164,16 +164,16 @@ export default function AdminRegister() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-300">Username</label>
+              <label className="text-sm font-medium text-slate-300">Clinic name</label>
               <div className="relative">
                 <UserPlus className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
                 <input
                   type="text"
                   required
-                  value={formData.username}
-                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                  value={formData.clinicName}
+                  onChange={(e) => setFormData({ ...formData, clinicName: e.target.value })}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-10 pr-4 outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all text-white"
-                  placeholder="admin_sys"
+                  placeholder="Your clinic or practice"
                 />
               </div>
             </div>
@@ -227,19 +227,24 @@ export default function AdminRegister() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-slate-300">Security Question: Pet Name</label>
+            <label className="text-sm font-medium text-slate-300">One-time admin setup key</label>
             <div className="relative">
               <ShieldQuestion className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
               <input
-                type="text"
+                type="password"
                 required
-                value={formData.petName}
-                onChange={(e) => setFormData({ ...formData, petName: e.target.value })}
+                value={formData.setupKey}
+                onChange={(e) => setFormData({ ...formData, setupKey: e.target.value })}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-10 pr-4 outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all text-white"
-                placeholder="Fluffy"
+                placeholder="Provided in server configuration"
               />
             </div>
           </div>
+
+          <label className="flex items-start gap-3 text-sm text-slate-300">
+            <input type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1" />
+            <span>I consent to the platform processing my account details for clinic administration. Read the <Link href="/privacy" className="text-blue-400 underline">privacy notice</Link>.</span>
+          </label>
 
           <Button 
             type="submit" 

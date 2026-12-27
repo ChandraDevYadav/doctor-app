@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import AdminLayout from "../../components/Admin/AdminLayout";
 import { 
   CheckCircle2, 
@@ -32,20 +32,16 @@ export default function AdminDoctors() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [statusFilter, setStatusFilter] = useState("");
+  const [query, setQuery] = useState("");
 
-  const fetchDoctors = async () => {
+  const fetchDoctors = useCallback(async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        window.location.href = "/login";
-        return;
-      }
       const res = await fetch(`${API_BASE_URL}/api/v1/admin/doctors?page=${page}&status=${statusFilter}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: "same-origin"
       });
       if (res.status === 401 || res.status === 403) {
-        window.location.href = "/login";
+        window.location.href = "/admin/login";
         return;
       }
       const data = await res.json();
@@ -58,21 +54,19 @@ export default function AdminDoctors() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, statusFilter]);
 
   useEffect(() => {
     fetchDoctors();
-  }, [page, statusFilter]);
+  }, [fetchDoctors]);
+
+  const visibleDoctors = doctors.filter((doctor) => `${doctor.userId?.name || ""} ${doctor.userId?.email || ""} ${doctor.specialization || ""}`.toLowerCase().includes(query.trim().toLowerCase()));
 
   const handleApprove = async (id, status) => {
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/api/v1/admin/doctors/${id}/approve`, {
         method: "PATCH",
-        headers: { 
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status })
       });
       const data = await res.json();
@@ -87,7 +81,7 @@ export default function AdminDoctors() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
-    name: "", username: "", email: "", password: "", petName: "",
+    name: "", email: "", password: "",
     specialization: "", experience: "", fees: "", profileImage: ""
   });
   const [isCreating, setIsCreating] = useState(false);
@@ -113,19 +107,15 @@ export default function AdminDoctors() {
     e.preventDefault();
     setIsCreating(true);
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/api/v1/admin/doctors`, {
         method: "POST",
-        headers: { 
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData)
       });
       if (res.ok) {
         setIsModalOpen(false);
         setFormData({
-          name: "", username: "", email: "", password: "", petName: "",
+          name: "", email: "", password: "",
           specialization: "", experience: "", fees: "", profileImage: ""
         });
         setImagePreview(null);
@@ -160,13 +150,9 @@ export default function AdminDoctors() {
     e.preventDefault();
     setIsEditing(true);
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/api/v1/admin/doctors/${editFormData.id}`, {
         method: "PATCH",
-        headers: { 
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editFormData)
       });
       if (res.ok) {
@@ -191,10 +177,8 @@ export default function AdminDoctors() {
   const handleDeleteDoctor = async () => {
     if (!doctorToDelete) return;
     try {
-      const token = localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/api/v1/admin/doctors/${doctorToDelete}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
         fetchDoctors();
@@ -222,6 +206,9 @@ export default function AdminDoctors() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
               <input 
                 type="text" 
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                aria-label="Search doctors"
                 placeholder="Search doctors..." 
                 className="bg-card border rounded-xl py-2 pl-10 pr-4 text-sm outline-none focus:ring-2 ring-primary/20 w-full sm:w-64"
               />
@@ -253,7 +240,7 @@ export default function AdminDoctors() {
               </thead>
               <tbody className="divide-y">
                 <AnimatePresence mode="popLayout">
-                  {doctors.map((doctor, i) => (
+                  {visibleDoctors.map((doctor, i) => (
                     <motion.tr 
                       key={doctor._id}
                       initial={{ opacity: 0, y: 10 }}
@@ -338,6 +325,7 @@ export default function AdminDoctors() {
                     </motion.tr>
                   ))}
                 </AnimatePresence>
+                {!loading && visibleDoctors.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-sm text-muted-foreground">No doctors match this search and status.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -418,10 +406,8 @@ export default function AdminDoctors() {
 
               <div className="grid grid-cols-2 gap-4">
                 <input required type="text" placeholder="Full Name" className="bg-muted/50 border rounded-xl p-3 outline-none focus:ring-2 ring-primary/20" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
-                <input required type="text" placeholder="Username" className="bg-muted/50 border rounded-xl p-3 outline-none focus:ring-2 ring-primary/20" value={formData.username} onChange={e => setFormData({...formData, username: e.target.value})} />
                 <input required type="email" placeholder="Email" className="bg-muted/50 border rounded-xl p-3 outline-none focus:ring-2 ring-primary/20" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
                 <input required type="password" placeholder="Password" className="bg-muted/50 border rounded-xl p-3 outline-none focus:ring-2 ring-primary/20" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} />
-                <input required type="text" placeholder="Pet Name (Security)" className="bg-muted/50 border rounded-xl p-3 outline-none focus:ring-2 ring-primary/20" value={formData.petName} onChange={e => setFormData({...formData, petName: e.target.value})} />
                 <input required type="text" placeholder="Specialization" className="bg-muted/50 border rounded-xl p-3 outline-none focus:ring-2 ring-primary/20" value={formData.specialization} onChange={e => setFormData({...formData, specialization: e.target.value})} />
                 <input required type="number" placeholder="Experience (Years)" className="bg-muted/50 border rounded-xl p-3 outline-none focus:ring-2 ring-primary/20" value={formData.experience} onChange={e => setFormData({...formData, experience: e.target.value})} />
                 <input required type="number" placeholder="Consultation Fees" className="bg-muted/50 border rounded-xl p-3 outline-none focus:ring-2 ring-primary/20" value={formData.fees} onChange={e => setFormData({...formData, fees: e.target.value})} />

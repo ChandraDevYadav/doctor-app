@@ -1,8 +1,9 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { ChevronsRight, Play } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, ChevronsRight, HeartPulse, Sparkles } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Carousel,
@@ -14,74 +15,55 @@ import {
 
 export default function Hero() {
   return (
-    <section className="relative min-h-screen flex items-center overflow-hidden bg-background pt-20">
+    <section className="mesh-panel relative flex min-h-[calc(100svh-5rem)] items-center overflow-hidden py-14 sm:py-20 lg:py-24">
       {/* Background Decorative Elements */}
-      <div className="absolute inset-0 z-0">
-        <div className="absolute top-0 -left-4 w-72 h-72 bg-primary/20 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob" />
-        <div className="absolute top-0 -right-4 w-72 h-72 bg-accent/20 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000" />
-        <div className="absolute -bottom-8 left-20 w-72 h-72 bg-purple-300/20 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-4000" />
+      <div aria-hidden="true" className="absolute inset-0 z-0 overflow-hidden">
+        <div className="hero-glow absolute top-0 -left-4 w-72 h-72 bg-primary/20 rounded-full mix-blend-multiply filter blur-3xl animate-blob" />
+        <div className="hero-glow absolute top-0 -right-4 w-72 h-72 bg-accent/20 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000" />
+        <div className="hero-glow absolute -bottom-8 left-20 w-72 h-72 bg-purple-300/20 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000" />
       </div>
 
-      <div className="container mx-auto px-4 md:px-6 z-10">
+      <div className="container relative z-10 mx-auto px-4 md:px-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           {/* Main content */}
           <motion.div 
             initial={{ opacity: 0, x: -50 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8, ease: "easeOut" }}
-            className="text-center lg:text-left space-y-8"
+            className="space-y-7 text-center lg:text-left"
           >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium border border-primary/20">
+            <div className="section-kicker">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
               </span>
-              Trusted by 10,000+ patients
+              Care that makes room for you
             </div>
             
-            <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tight leading-tight">
-              Bringing <span className="text-primary relative italic">
-                Health
-                <svg className="absolute -bottom-2 left-0 w-full h-3 text-accent/40" viewBox="0 0 100 10" preserveAspectRatio="none">
-                  <path d="M0 5 Q 25 0, 50 5 T 100 5" fill="none" stroke="currentColor" strokeWidth="4" />
-                </svg>
-              </span> To Life For Your Family
+            <h1 className="text-balance text-5xl font-extrabold leading-[1.02] tracking-[-.055em] sm:text-6xl lg:text-7xl xl:text-[5.2rem]">
+              <span className="text-gradient relative">Healthcare</span> that fits around your life
             </h1>
             
-            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-              Experience the future of healthcare with our expert doctors and state-of-the-art facilities. Your well-being is our top priority.
+            <p className="mx-auto max-w-xl text-lg leading-8 text-muted-foreground sm:text-xl lg:mx-0">
+              Find trusted clinic care, request an appointment, and keep your visit details together in one simple place.
             </p>
             
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
               <Button 
                 onClick={() => window.dispatchEvent(new CustomEvent('open-booking-modal'))}
-                className="rounded-full text-white font-bold px-8 py-7 text-lg bg-primary hover:bg-primary/90 shadow-xl shadow-primary/30 transition-all hover:scale-105 active:scale-95 gap-2"
+                className="shine-button rounded-full text-white font-bold px-8 py-7 text-lg bg-gradient-to-r from-primary to-blue-500 gap-2"
               >
-                Book Appointment <ChevronsRight className="w-5 h-5" />
+                Book an appointment <ArrowUpRight className="w-5 h-5" />
               </Button>
-              <Button variant="outline" className="rounded-full px-8 py-7 text-lg border-2 hover:bg-accent/5 gap-2 group transition-all">
-                <div className="w-10 h-10 bg-accent/10 rounded-full flex items-center justify-center group-hover:bg-accent group-hover:text-white transition-all">
-                  <Play className="w-4 h-4 fill-current" />
-                </div>
-                Watch Story
+              <Button variant="outline" asChild className="group rounded-full border-border/70 bg-background/50 px-8 py-7 text-base backdrop-blur-lg transition-all hover:bg-accent/5">
+                <Link href="/about">
+                  About the clinic <ChevronsRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                </Link>
               </Button>
             </div>
 
-            <div className="flex items-center justify-center lg:justify-start gap-8 pt-4 border-t border-border/50">
-              <div>
-                <p className="text-3xl font-bold">98%</p>
-                <p className="text-sm text-muted-foreground">Satisfaction</p>
-              </div>
-              <div className="w-px h-10 bg-border" />
-              <div>
-                <p className="text-3xl font-bold">24/7</p>
-                <p className="text-sm text-muted-foreground">Support</p>
-              </div>
-              <div className="w-px h-10 bg-border" />
-              <div>
-                <p className="text-3xl font-bold">50+</p>
-                <p className="text-sm text-muted-foreground">Experts</p>
-              </div>
+            <div className="grid grid-cols-1 gap-3 border-t border-border/50 pt-5 text-left text-sm font-medium text-muted-foreground sm:grid-cols-3 lg:max-w-2xl">
+              {["Doctor-led consultations", "Simple appointment requests", "Private patient records"].map((item) => <span key={item} className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary"><HeartPulse className="h-3 w-3" /></span>{item}</span>)}
             </div>
           </motion.div>
 
@@ -90,13 +72,14 @@ export default function Hero() {
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.8, delay: 0.2 }}
-            className="relative lg:ml-12"
+            className="relative lg:ml-8"
           >
-            <div className="relative z-10 bg-gradient-to-tr from-primary/10 to-accent/10 p-4 rounded-[2rem] shadow-2xl backdrop-blur-sm border border-white/20">
-              <Carousel className="w-full">
+            <div className="absolute -inset-5 rounded-[3rem] bg-gradient-to-br from-primary/30 via-accent/15 to-violet-400/25 blur-2xl" />
+            <div className="relative z-10 rounded-[2.5rem] border border-white/75 bg-white/45 p-3 shadow-[0_35px_100px_-35px_rgba(15,23,42,.34)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/45 sm:p-4">
+              <Carousel className="w-full overflow-hidden rounded-[2rem]">
                 <CarouselContent>
                   <CarouselItem>
-                    <div className="aspect-[4/5] relative rounded-2xl overflow-hidden shadow-lg animate-float">
+                    <div className="image-shine relative aspect-[4/5] overflow-hidden rounded-[1.7rem] shadow-lg animate-soft-float">
                       <Image
                         src="/hp.jpg"
                         alt="Expert Doctor"
@@ -106,7 +89,7 @@ export default function Hero() {
                     </div>
                   </CarouselItem>
                   <CarouselItem>
-                    <div className="aspect-[4/5] relative rounded-2xl overflow-hidden shadow-lg animate-float animation-delay-1000">
+                    <div className="image-shine relative aspect-[4/5] overflow-hidden rounded-[1.7rem] shadow-lg animate-soft-float">
                       <Image
                         src="/hp1.jpg"
                         alt="Modern Clinic"
@@ -122,21 +105,22 @@ export default function Hero() {
                 </div>
               </Carousel>
             </div>
+            <motion.div animate={{ x: [0, 6, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }} className="absolute -right-3 top-8 z-20 hidden items-center gap-2 rounded-full border border-white/50 bg-background/75 px-3 py-2 text-xs font-semibold shadow-lg backdrop-blur-xl sm:flex md:-right-8">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600"><Sparkles className="h-3.5 w-3.5" /></span> A little more peace of mind
+            </motion.div>
             
             {/* Floating Info Card */}
             <motion.div 
               animate={{ y: [0, -10, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute -bottom-6 -left-6 z-20 bg-background/80 backdrop-blur-xl p-4 rounded-2xl shadow-xl border border-white/20 hidden md:block"
+              className="surface-card absolute -bottom-6 -left-6 z-20 flex items-center gap-3 p-4 hidden md:flex"
             >
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-accent rounded-full flex items-center justify-center text-white font-bold">
-                  ★
-                </div>
-                <div>
-                  <p className="font-bold">Top Rated</p>
-                  <p className="text-xs text-muted-foreground">Healthcare Provider 2024</p>
-                </div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-accent text-white shadow-lg shadow-primary/20">
+                <BadgeCheck className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="font-bold">Care, all in one place</p>
+                <p className="text-xs text-muted-foreground">Doctors · Visits · Records</p>
               </div>
             </motion.div>
           </motion.div>
